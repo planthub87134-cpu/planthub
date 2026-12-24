@@ -1,9 +1,49 @@
-import React, { useState, Suspense } from 'react';
+import React, { Component, useState, Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Environment, ContactShadows } from '@react-three/drei';
 import Pot3D from './Pot3D';
 import PlantSprite3D from './PlantSprite3D';
 import { PRODUCTS } from '../../utils/constants';
+import { useCart } from '../../hooks/useCart';
+import { formatCurrency } from '../../utils/formatters';
+
+const POT_PRICE_INR = 299;
+
+class CanvasErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div
+          style={{
+            height: '100%',
+            minHeight: '500px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '2rem',
+            textAlign: 'center',
+            color: 'var(--text-secondary)',
+          }}
+        >
+          <p style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🪴</p>
+          <h3 style={{ color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+            3D preview unavailable
+          </h3>
+          <p>Unable to load texture preview right now. You can still customize and add your combo.</p>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 const POT_SHAPES = [
   { id: 'cylinder', name: 'Classic Cylinder' },
@@ -20,18 +60,36 @@ const POT_COLORS = [
 ];
 
 export default function PlantPotBuilder() {
+  const { addToCart } = useCart();
   const [selectedPlantId, setSelectedPlantId] = useState(PRODUCTS[0].id);
   const [selectedShape, setSelectedShape] = useState(POT_SHAPES[0].id);
   const [selectedColor, setSelectedColor] = useState(POT_COLORS[0].hex);
+  const [added, setAdded] = useState(false);
 
   const selectedPlant = PRODUCTS.find(p => p.id === selectedPlantId) || PRODUCTS[0];
+  const shapeObj = POT_SHAPES.find(s => s.id === selectedShape) || POT_SHAPES[0];
+  const colorObj = POT_COLORS.find(c => c.hex === selectedColor) || POT_COLORS[0];
+  const comboPrice = selectedPlant.price + POT_PRICE_INR;
+
+  const handleAddCombo = () => {
+    addToCart({
+      ...selectedPlant,
+      id: `combo-${selectedPlant.id}-${shapeObj.id}-${colorObj.id}`,
+      name: `${selectedPlant.name} + ${colorObj.name} ${shapeObj.name} Pot`,
+      price: comboPrice,
+      selectedSize: `${shapeObj.name} / ${colorObj.name}`,
+    }, 1);
+    setAdded(true);
+    setTimeout(() => setAdded(false), 2000);
+  };
 
   return (
     <div style={{ display: 'flex', minHeight: '80vh', flexDirection: 'row', flexWrap: 'wrap' }}>
       
       {/* 3D Canvas Area */}
       <div style={{ flex: '1 1 60%', minHeight: '500px', background: 'var(--bg-secondary)', position: 'relative' }}>
-        <Canvas camera={{ position: [0, 3, 6], fov: 45 }}>
+        <CanvasErrorBoundary>
+          <Canvas camera={{ position: [0, 3, 6], fov: 45 }}>
           <ambientLight intensity={0.5} />
           <directionalLight position={[10, 10, 5]} intensity={1} castShadow />
           <directionalLight position={[-10, 10, -5]} intensity={0.5} />
@@ -59,7 +117,8 @@ export default function PlantPotBuilder() {
             maxDistance={10} 
             maxPolarAngle={Math.PI / 2 - 0.05} // Prevent looking from under the floor
           />
-        </Canvas>
+          </Canvas>
+        </CanvasErrorBoundary>
         
         {/* Overlay Instructions */}
         <div style={{ position: 'absolute', bottom: '20px', left: '50%', transform: 'translateX(-50%)', background: 'rgba(255,255,255,0.8)', padding: '8px 16px', borderRadius: '20px', fontSize: '0.875rem', fontWeight: 'bold', pointerEvents: 'none' }}>
@@ -152,11 +211,16 @@ export default function PlantPotBuilder() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
             <span style={{ fontSize: '1.1rem', fontWeight: 'bold' }}>Combo Total:</span>
             <span style={{ fontSize: '1.25rem', fontWeight: 'bold', color: 'var(--primary-600)' }}>
-              ${(selectedPlant.price + 12.99).toFixed(2)}
+              {formatCurrency(comboPrice)}
             </span>
           </div>
-          <button className="btn btn-primary w-100 hover-scale" style={{ padding: '12px' }}>
-            Add Custom Combo to Cart
+          <button
+            type="button"
+            onClick={handleAddCombo}
+            className="btn btn-primary w-100 hover-scale"
+            style={{ padding: '12px', width: '100%' }}
+          >
+            {added ? '✓ Added Custom Combo!' : 'Add Custom Combo to Cart'}
           </button>
         </div>
 

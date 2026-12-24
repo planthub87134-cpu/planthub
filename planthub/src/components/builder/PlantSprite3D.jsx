@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useTexture, Billboard } from '@react-three/drei';
 
@@ -25,6 +25,12 @@ export default function PlantSprite3D({ imageUrl, position = [0, 2.2, 0], scale 
     const alphaTexture = new THREE.CanvasTexture(canvas);
     return alphaTexture;
   }, []);
+
+  useEffect(() => {
+    return () => {
+      alphaMap.dispose();
+    };
+  }, [alphaMap]);
 
   return (
     <Billboard position={position}>

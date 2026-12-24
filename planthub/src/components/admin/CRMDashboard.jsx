@@ -200,7 +200,7 @@ export default function CRMDashboard() {
                     <h2 style={{ fontSize: '1.8rem', marginBottom: '4px' }}>{selectedCustomer.name}</h2>
                     <span style={{ color: 'var(--text-muted)' }}>Customer since {selectedCustomer.joined}</span>
                   </div>
-                  <span className={`badge badge-solid-${selectedCustomer.status === 'VIP' ? 'primary' : 'success'}`} style={{ fontSize: '0.9rem', padding: '6px 12px' }}>
+                  <span className={`badge badge-solid-${selectedCustomer.status === 'VIP' ? 'info' : selectedCustomer.status === 'Inactive' ? 'warning' : 'success'}`} style={{ fontSize: '0.9rem', padding: '6px 12px' }}>
                     {selectedCustomer.status}
                   </span>
                 </div>

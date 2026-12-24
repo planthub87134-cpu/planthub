@@ -13,16 +13,22 @@ const ContactPage = () => {
   const { user } = useAuth();
   const [sent, setSent] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  
+
   const [contactInfo, setContactInfo] = useState(DEFAULT_CONTACT_INFO);
   const [editForm, setEditForm] = useState(DEFAULT_CONTACT_INFO);
 
   useEffect(() => {
-    // Load from local storage or database
-    const saved = localStorage.getItem('planthub_contact_info');
-    if (saved) {
-      setContactInfo(JSON.parse(saved));
-      setEditForm(JSON.parse(saved));
+    try {
+      const saved = localStorage.getItem('planthub_contact_info');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          setContactInfo(parsed);
+          setEditForm(parsed);
+        }
+      }
+    } catch {
+      localStorage.removeItem('planthub_contact_info');
     }
   }, []);
 
@@ -52,13 +58,13 @@ const ContactPage = () => {
   return (
     <div className="contact-page container pt-8 pb-16">
       <h1 className="text-center mb-8">Contact Us</h1>
-      
+
       <div className="contact-grid">
         <div className="contact-info card" style={{ position: 'relative' }}>
           {isAdmin && !isEditing && (
-            <button 
-              onClick={() => setIsEditing(true)} 
-              className="btn btn-ghost" 
+            <button
+              onClick={() => setIsEditing(true)}
+              className="btn btn-ghost"
               style={{ position: 'absolute', top: '10px', right: '10px', padding: '8px' }}
               title="Edit Contact Info (Admin Only)"
             >
@@ -67,15 +73,15 @@ const ContactPage = () => {
           )}
 
           <h2>Get in Touch</h2>
-          
+
           {isEditing ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '10px' }}>
-              <input 
-                name="subtitle" 
-                value={editForm.subtitle} 
-                onChange={handleEditChange} 
-                className="input" 
-                placeholder="Subtitle" 
+              <input
+                name="subtitle"
+                value={editForm.subtitle}
+                onChange={handleEditChange}
+                className="input"
+                placeholder="Subtitle"
               />
               <div className="info-item">
                 <Mail className="icon" />
@@ -97,7 +103,7 @@ const ContactPage = () => {
           ) : (
             <>
               <p>{contactInfo.subtitle}</p>
-              
+
               <div className="info-item">
                 <Mail className="icon" />
                 <div>
@@ -105,7 +111,7 @@ const ContactPage = () => {
                   <p>{contactInfo.email}</p>
                 </div>
               </div>
-              
+
               <div className="info-item">
                 <Phone className="icon" />
                 <div>
@@ -113,7 +119,7 @@ const ContactPage = () => {
                   <p>{contactInfo.phone}</p>
                 </div>
               </div>
-              
+
               <div className="info-item">
                 <MapPin className="icon" />
                 <div>

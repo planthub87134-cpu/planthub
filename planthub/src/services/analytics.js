@@ -1,10 +1,28 @@
 // PlantHub — Unified Analytics, Tracking, Heatmap & Conversion Funnel Engine
 // Integrations: Google Analytics 4 (GA4), Meta Pixel (Facebook Pixel), Microsoft Clarity (Heatmaps), In-App Heatmap Visualizer
 
+function safeStorageGet(key) {
+  try {
+    if (typeof window === 'undefined') return null;
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeStorageSet(key, value) {
+  try {
+    if (typeof window === 'undefined') return;
+    localStorage.setItem(key, value);
+  } catch { }
+}
+
+const VALID_FUNNEL_STEPS = new Set(['browse', 'view_product', 'add_to_cart', 'begin_checkout', 'purchase']);
+
 const DEFAULT_CONFIG = {
-  gaId: import.meta.env.VITE_GA_MEASUREMENT_ID || localStorage.getItem('planthub_ga_id') || 'G-PLTHB87134',
-  fbPixelId: import.meta.env.VITE_FB_PIXEL_ID || localStorage.getItem('planthub_fb_pixel_id') || '104829104829104',
-  clarityId: import.meta.env.VITE_CLARITY_ID || localStorage.getItem('planthub_clarity_id') || 'clarity_ph_demo',
+  gaId: import.meta.env.VITE_GA_MEASUREMENT_ID || safeStorageGet('planthub_ga_id') || 'G-PLTHB87134',
+  fbPixelId: import.meta.env.VITE_FB_PIXEL_ID || safeStorageGet('planthub_fb_pixel_id') || '104829104829104',
+  clarityId: import.meta.env.VITE_CLARITY_ID || safeStorageGet('planthub_clarity_id') || 'clarity_ph_demo',
   debugMode: true,
 };
 
@@ -266,22 +284,20 @@ export const getFunnelStats = () => {
 
 export const recordFunnelStep = (step, data = {}) => {
   const current = getFunnelStats();
-  if (step in current) {
+  if (VALID_FUNNEL_STEPS.has(step)) {
     current[step] = (current[step] || 0) + 1;
     if (step === 'purchase' && data.value) {
       current.total_revenue = (current.total_revenue || 0) + Number(data.value);
     }
     current.lastUpdated = new Date().toISOString();
-    try {
-      localStorage.setItem(FUNNEL_STORAGE_KEY, JSON.stringify(current));
-    } catch {}
+    safeStorageSet(FUNNEL_STORAGE_KEY, JSON.stringify(current));
   }
   notifyLiveEvent('Funnel', `stage_${step}`, { ...data, totalStepCount: current[step] });
 };
 
 export const resetFunnelStats = () => {
   const reset = {
-    browse: 1,
+    browse: 0,
     view_product: 0,
     add_to_cart: 0,
     begin_checkout: 0,
@@ -289,9 +305,7 @@ export const resetFunnelStats = () => {
     total_revenue: 0,
     lastUpdated: new Date().toISOString(),
   };
-  if (typeof window !== 'undefined') {
-    localStorage.setItem(FUNNEL_STORAGE_KEY, JSON.stringify(reset));
-  }
+  safeStorageSet(FUNNEL_STORAGE_KEY, JSON.stringify(reset));
   return reset;
 };
 
@@ -301,7 +315,7 @@ export const resetFunnelStats = () => {
 
 // Page View (SPA navigation)
 export const trackPageView = (path, title) => {
-  const pageTitle = title || document.title || 'PlantHub';
+  const pageTitle = title || (typeof document !== 'undefined' ? document.title : '') || 'PlantHub';
   const pagePath = path || (typeof window !== 'undefined' ? window.location.pathname : '/');
 
   // GA4
@@ -534,17 +548,17 @@ export const trackSearch = (query) => {
 // -------------------------------------------------------------
 export const getTrackingConfig = () => {
   return {
-    gaId: localStorage.getItem('planthub_ga_id') || DEFAULT_CONFIG.gaId,
-    fbPixelId: localStorage.getItem('planthub_fb_pixel_id') || DEFAULT_CONFIG.fbPixelId,
-    clarityId: localStorage.getItem('planthub_clarity_id') || DEFAULT_CONFIG.clarityId,
+    gaId: safeStorageGet('planthub_ga_id') || DEFAULT_CONFIG.gaId,
+    fbPixelId: safeStorageGet('planthub_fb_pixel_id') || DEFAULT_CONFIG.fbPixelId,
+    clarityId: safeStorageGet('planthub_clarity_id') || DEFAULT_CONFIG.clarityId,
   };
 };
 
 export const updateTrackingConfig = ({ gaId, fbPixelId, clarityId }) => {
   if (typeof window === 'undefined') return;
-  if (gaId) localStorage.setItem('planthub_ga_id', gaId.trim());
-  if (fbPixelId) localStorage.setItem('planthub_fb_pixel_id', fbPixelId.trim());
-  if (clarityId) localStorage.setItem('planthub_clarity_id', clarityId.trim());
+  if (gaId) safeStorageSet('planthub_ga_id', gaId.trim());
+  if (fbPixelId) safeStorageSet('planthub_fb_pixel_id', fbPixelId.trim());
+  if (clarityId) safeStorageSet('planthub_clarity_id', clarityId.trim());
 
   // Re-initialize with new credentials
   if (gaId) initGA4(gaId.trim());

@@ -25,7 +25,7 @@ export default function AgentDashboard() {
   return (
     <div style={{ padding: 'var(--space-6)', height: '100%', display: 'flex', flexDirection: 'column' }}>
       
-      {(!activeView || activeView === 'tickets') ? (
+      {(!activeView || activeView === 'overview' || activeView === 'tickets') ? (
         <>
           <h1 style={{ marginBottom: 'var(--space-6)', fontSize: 'var(--text-3xl)' }}>Support Agent Dashboard</h1>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 'var(--space-6)', flex: 1 }}>

@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { PRODUCTS, FEATURES, TESTIMONIALS } from '../utils/constants';
 import { formatCurrency } from '../utils/formatters';
 import { useAuth } from '../context/AuthContext';
-import { Mail, Lock } from 'lucide-react';
 import WeatherRecommendations from '../components/common/WeatherRecommendations';
 
 export default function LandingPage() {
@@ -15,8 +14,7 @@ export default function LandingPage() {
   };
   const featuredProducts = PRODUCTS.slice(0, 4);
   const trendingProducts = PRODUCTS.slice(4, 8);
-  const navigate = useNavigate();
-  const { isDemoMode, user } = useAuth();
+  const { user } = useAuth();
 
   return (
     <div className="page-enter">
@@ -33,21 +31,21 @@ export default function LandingPage() {
         <div style={{ position: 'absolute', bottom: '-20%', left: '-10%', width: '500px', height: '500px', background: 'radial-gradient(circle, rgba(2, 132, 199, 0.08) 0%, rgba(255,255,255,0) 70%)', borderRadius: '50%', zIndex: 0, filter: 'blur(40px)' }}></div>
 
         <div className="container" style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: 'var(--space-10)', flexWrap: 'wrap' }}>
-          
+
           <div className="hero-text" style={{ flex: '1 1 500px', paddingRight: 'var(--space-4)' }}>
             <div className="hero-badge animate-slide-down" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: 'var(--primary-50)', color: 'var(--primary-700)', borderRadius: '30px', fontSize: '0.9rem', fontWeight: 'bold', marginBottom: 'var(--space-6)', border: '1px solid var(--primary-100)' }}>
-              <span style={{ display: 'inline-block', animation: 'bounce 2s infinite' }}>🌿</span> Premium Quality Plants — Free shipping over $50
+              <span style={{ display: 'inline-block', animation: 'bounce 2s infinite' }}>🌿</span> Premium Quality Plants — Free shipping over ₹999
             </div>
             <h1 className="hero-title animate-slide-right delay-1" style={{ fontSize: 'clamp(2.5rem, 5vw, 4rem)', fontWeight: '800', lineHeight: '1.1', marginBottom: 'var(--space-6)', color: 'var(--gray-900)' }}>
               Bring Nature
-              <br/>
+              <br />
               <span className="gradient-text" style={{ animation: 'gradient-shift 5s ease infinite', backgroundSize: '200% 200%' }}>Into Your Home</span>
             </h1>
             <p className="hero-subtitle animate-slide-right delay-2" style={{ fontSize: '1.25rem', color: 'var(--text-secondary)', marginBottom: 'var(--space-8)', lineHeight: '1.6', maxWidth: '90%' }}>
               Discover our curated collection of premium indoor plants, succulents, and herbs.
               Delivered fresh to your doorstep with expert care guides.
             </p>
-            
+
             <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }} className="animate-slide-up delay-3">
               <Link to="/shop" className="btn btn-primary btn-lg btn-shiny hover-scale" style={{ boxShadow: '0 10px 25px -5px rgba(5, 150, 105, 0.4)' }}>
                 Shop Now <span style={{ marginLeft: '8px', transition: 'transform 0.3s' }} className="arrow-icon">→</span>
@@ -84,14 +82,14 @@ export default function LandingPage() {
           <div className="hero-visual animate-scale-in delay-2" style={{ flex: '1 1 400px', display: 'flex', justifyContent: 'center', position: 'relative' }}>
             {/* Glowing backdrop for the image */}
             <div style={{ position: 'absolute', top: '5%', left: '5%', right: '5%', bottom: '5%', background: 'radial-gradient(circle, rgba(16, 185, 129, 0.2) 0%, rgba(255,255,255,0) 70%)', filter: 'blur(30px)', animation: 'pulse 4s infinite' }}></div>
-            
-            <img 
-              src="https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&q=80&w=800" 
-              alt="Beautiful Indoor Plant" 
+
+            <img
+              src="https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&q=80&w=800"
+              alt="Beautiful Indoor Plant"
               className="animate-float"
-              style={{ width: '100%', maxWidth: '500px', height: 'auto', borderRadius: '30px', boxShadow: '0 30px 60px rgba(0,0,0,0.12)', position: 'relative', zIndex: 2, border: '8px solid white' }} 
+              style={{ width: '100%', maxWidth: '500px', height: 'auto', borderRadius: '30px', boxShadow: '0 30px 60px rgba(0,0,0,0.12)', position: 'relative', zIndex: 2, border: '8px solid white' }}
             />
-            
+
             {/* Floating badge 1 */}
             <div className="animate-float" style={{ position: 'absolute', top: '10%', right: '-5%', background: 'rgba(255, 255, 255, 0.9)', backdropFilter: 'blur(10px)', padding: '12px 20px', borderRadius: '20px', boxShadow: '0 15px 30px rgba(0,0,0,0.08)', zIndex: 3, display: 'flex', alignItems: 'center', gap: '12px', animationDelay: '1s', border: '1px solid rgba(255,255,255,0.5)' }}>
               <div style={{ background: 'var(--primary-50)', width: '40px', height: '40px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem' }}>💧</div>
@@ -308,10 +306,10 @@ export default function LandingPage() {
                 </div>
               ) : (
                 <form className="flex gap-2" onSubmit={handleSubscribe} style={{ background: 'rgba(255,255,255,0.1)', padding: 'var(--space-2)', borderRadius: 'var(--radius-full)', backdropFilter: 'blur(10px)' }}>
-                  <input 
-                    type="email" 
-                    placeholder="Enter your email address..." 
-                    className="input" 
+                  <input
+                    type="email"
+                    placeholder="Enter your email address..."
+                    className="input"
                     style={{ flex: 1, border: 'none', background: 'transparent', color: 'white', paddingLeft: 'var(--space-4)' }}
                     required
                   />

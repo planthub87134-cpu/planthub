@@ -54,9 +54,11 @@ export const getStockStatus = (stock) => {
 };
 
 export const getInitials = (name) => {
-  return name
-    .split(' ')
-    .map(word => word[0])
+  if (!name) return '?';
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  return parts
+    .map((word) => word[0])
     .join('')
     .toUpperCase()
     .slice(0, 2);

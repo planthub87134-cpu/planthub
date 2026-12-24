@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Link } from 'react-router';
 import PageLayout from '../components/layout/PageLayout';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import LandingPage from '../pages/LandingPage';
@@ -113,6 +113,21 @@ export const router = createBrowserRouter([
       { path: 'return-policy', element: <ReturnPolicy /> },
       { path: 'cookie-policy', element: <CookiePolicy /> },
       { path: 'terms-and-conditions', element: <TermsAndConditions /> },
+      {
+        path: '*',
+        element: (
+          <div style={{ textAlign: 'center', padding: '100px 20px' }}>
+            <h1 style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>404</h1>
+            <h2 style={{ marginBottom: '1rem' }}>Page Not Found</h2>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>
+              The page you&apos;re looking for doesn&apos;t exist or has been moved.
+            </p>
+            <Link to="/" className="btn btn-primary">
+              Back to Home
+            </Link>
+          </div>
+        ),
+      },
     ],
   },
   {

@@ -1,7 +1,7 @@
 // PlantHub — Dashboard Layout (Sidebar + Content)
 
 import React, { useState } from 'react';
-import { Outlet, useNavigate, useLocation } from 'react-router';
+import { Link, Outlet, useNavigate, useLocation } from 'react-router';
 import { useAuth } from '../../context/AuthContext';
 
 export default function DashboardLayout({ role = 'admin' }) {
@@ -14,6 +14,7 @@ export default function DashboardLayout({ role = 'admin' }) {
     if (path.includes('orders')) return 'orders';
     if (path.includes('users')) return 'users';
     if (path.includes('tickets')) return 'tickets';
+    if (role === 'agent') return 'tickets';
     return 'overview';
   });
 
@@ -49,9 +50,9 @@ export default function DashboardLayout({ role = 'admin' }) {
   return (
     <div className="dashboard-layout">
       <aside className="dashboard-sidebar">
-        <a href="/" className={`dashboard-sidebar-brand ${role}`}>
+        <Link to="/" className={`dashboard-sidebar-brand ${role}`}>
           {role === 'admin' ? '⚙️ Admin' : role === 'manager' ? '📦 Manager' : '🎧 Agent'}
-        </a>
+        </Link>
 
         <nav className="dashboard-sidebar-nav">
           {links.map(link => (

@@ -2800,7 +2800,7 @@ export const PRODUCTS = [
   }
 ];
 
-export const CATEGORIES = ['All', 'Indoor', 'Succulent', 'Herb', 'Fruit'];
+export const CATEGORIES = ['All', 'Indoor', 'Outdoor', 'Succulent', 'Herb', 'Fruit', 'Hybrid', 'Rare'];
 
 export const CHART_DATA = [
   { month: 'Jan', sales: 4000, orders: 240 },

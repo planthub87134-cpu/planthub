@@ -20,10 +20,12 @@ export default function SellerSignupPage() {
   });
   
   const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   
   // If user exists (is logged in), redirect to home
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={user.role === 'manager' ? '/manager' : '/'} replace />;
   }
   
   const handleChange = (e) => {
@@ -32,15 +34,25 @@ export default function SellerSignupPage() {
       ...prev,
       [name]: type === 'checkbox' ? checked : value
     }));
+    if (error) setError('');
   };
   
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setSuccessMsg('');
     
-    // Validations
-    if (!formData.name || !formData.storeName || !formData.email || !formData.phone || !formData.password || !formData.confirmPassword) {
+    const cleanName = formData.name.trim();
+    const cleanStore = formData.storeName.trim();
+    const cleanEmail = formData.email.trim().toLowerCase();
+
+    if (!cleanName || !cleanStore || !cleanEmail || !formData.phone.trim() || !formData.password || !formData.confirmPassword) {
       setError('Please fill in all mandatory fields.');
+      return;
+    }
+
+    if (formData.password.length < 6) {
+      setError('Password must be at least 6 characters long.');
       return;
     }
     
@@ -54,20 +66,29 @@ export default function SellerSignupPage() {
       return;
     }
     
-    // Register the seller user
-    register({
-      name: formData.name,
-      email: formData.email,
-      phone: formData.phone,
-      password: formData.password,
-      role: 'manager' // We map seller to manager role in this system so they can access the manager dashboard
-    }).then(({ error }) => {
-      if (error) {
-        setError(error.message);
+    setIsLoading(true);
+    try {
+      const { error: regError, needsEmailConfirmation } = await register({
+        name: cleanName,
+        storeName: cleanStore,
+        gstId: formData.gstId.trim(),
+        email: cleanEmail,
+        phone: formData.phone.trim(),
+        password: formData.password,
+        role: 'manager'
+      });
+      if (regError) {
+        setError(regError.message);
+      } else if (needsEmailConfirmation) {
+        setSuccessMsg('Seller account created! Please confirm your email from your inbox before logging in.');
       } else {
-        navigate('/manager'); // Redirect to manager dashboard which acts as the seller portal
+        navigate('/manager');
       }
-    });
+    } catch {
+      setError('Unable to create seller account right now. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -95,8 +116,13 @@ export default function SellerSignupPage() {
         </div>
         
         {error && (
-          <div className="alert alert-error" style={{ marginBottom: 'var(--space-4)', padding: 'var(--space-3)', background: 'var(--danger-50)', color: 'var(--danger-700)', borderRadius: 'var(--radius-md)', fontSize: 'var(--text-sm)' }}>
-            {error}
+          <div className="auth-alert auth-alert-error" role="alert">
+            <span>{error}</span>
+          </div>
+        )}
+        {successMsg && (
+          <div className="auth-alert auth-alert-success" role="status">
+            <span>{successMsg}</span>
           </div>
         )}
         
@@ -224,13 +250,13 @@ export default function SellerSignupPage() {
               style={{ marginTop: '4px' }}
             />
             <label htmlFor="agreed" style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)', cursor: 'pointer', lineHeight: '1.5' }}>
-              I agree to the <strong>Seller Policy</strong>, <strong>Commission Agreement</strong> and <strong>Terms & Conditions</strong>.
+              I agree to the <Link to="/privacy-policy" style={{ color: '#0369a1', fontWeight: 600 }}>Privacy Policy</Link> and <Link to="/terms-and-conditions" style={{ color: '#0369a1', fontWeight: 600 }}>Terms &amp; Conditions</Link>.
             </label>
           </div>
           
           <div style={{ gridColumn: '1 / -1', marginTop: 'var(--space-4)' }}>
-            <button type="submit" className="btn btn-primary btn-block" style={{ padding: '14px', width: '100%', background: '#0284c7', color: 'white', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 'var(--font-bold)', fontSize: '1.1rem', cursor: 'pointer', boxShadow: '0 4px 6px -1px rgba(2, 132, 199, 0.4)' }}>
-              Open Seller Account
+            <button type="submit" disabled={isLoading} className="btn btn-primary btn-block" style={{ padding: '14px', width: '100%', background: '#0284c7', color: 'white', border: 'none', borderRadius: 'var(--radius-md)', fontWeight: 'var(--font-bold)', fontSize: '1.1rem', cursor: isLoading ? 'not-allowed' : 'pointer', opacity: isLoading ? 0.7 : 1, boxShadow: '0 4px 6px -1px rgba(2, 132, 199, 0.4)' }}>
+              {isLoading ? 'Creating Seller Account...' : 'Open Seller Account'}
             </button>
           </div>
 

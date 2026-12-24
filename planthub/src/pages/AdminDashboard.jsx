@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Package, DollarSign, Users, AlertCircle, Edit, Trash2 } from 'lucide-react';
 import { PRODUCTS, DEMO_ORDERS } from '../utils/constants';
+import { formatCurrency } from '../utils/formatters';
 import CRMDashboard from '../components/admin/CRMDashboard';
 import FunnelAnalyticsDashboard from '../components/admin/FunnelAnalyticsDashboard';
 
@@ -44,14 +45,30 @@ const AdminDashboard = () => {
   };
 
   const handleSaveProduct = () => {
-    setInventory(inventory.map(p => p.id === editingProductId ? editProductForm : p));
+    const parsedPrice = Number(editProductForm.price);
+    const parsedStock = Number(editProductForm.stock);
+    if (!editProductForm.name?.trim() || Number.isNaN(parsedPrice) || parsedPrice < 0 || Number.isNaN(parsedStock) || parsedStock < 0) {
+      alert('Please enter a valid plant name, price, and stock.');
+      return;
+    }
+    setInventory(inventory.map(p => p.id === editingProductId ? { ...editProductForm, name: editProductForm.name.trim(), price: parsedPrice, stock: Math.floor(parsedStock) } : p));
     setEditingProductId(null);
   };
 
   const handleAddProduct = () => {
+    const parsedPrice = Number(editProductForm.price);
+    const parsedStock = Number(editProductForm.stock);
+    if (!editProductForm.name?.trim() || Number.isNaN(parsedPrice) || parsedPrice <= 0) {
+      alert('Please enter a plant name and a valid price.');
+      return;
+    }
     const newProduct = {
       ...editProductForm,
-      id: `P${Math.floor(Math.random() * 10000)}`,
+      name: editProductForm.name.trim(),
+      category: editProductForm.category || 'Indoor',
+      price: parsedPrice,
+      stock: Number.isNaN(parsedStock) || parsedStock < 0 ? 0 : Math.floor(parsedStock),
+      id: `P${Date.now().toString().slice(-6)}`,
       image: editProductForm.image || 'https://images.unsplash.com/photo-1550989460-0adf9ea622e2?w=500' // fallback image
     };
     setInventory([...inventory, newProduct]);
@@ -148,7 +165,7 @@ const AdminDashboard = () => {
               <div className="stat-icon" style={{ background: 'var(--primary-50)', padding: '12px', borderRadius: '50%', color: 'var(--primary-600)', width: 'fit-content' }}><DollarSign /></div>
               <div className="stat-info" style={{ marginTop: '16px' }}>
                 <h3 style={{ color: 'var(--text-secondary)', fontSize: 'var(--text-sm)', fontWeight: 'var(--font-medium)' }}>Total Revenue</h3>
-                <p className="value" style={{ fontSize: 'var(--text-3xl)', fontWeight: 'var(--font-bold)', color: 'var(--text-primary)', margin: '4px 0' }}>$24,590</p>
+                <p className="value" style={{ fontSize: 'var(--text-3xl)', fontWeight: 'var(--font-bold)', color: 'var(--text-primary)', margin: '4px 0' }}>₹24,590</p>
                 <span className="trend positive" style={{ color: 'var(--success-600)', fontSize: 'var(--text-sm)', fontWeight: 'var(--font-medium)' }}>↑ +12% this week</span>
               </div>
             </div>
@@ -156,7 +173,7 @@ const AdminDashboard = () => {
               <div className="stat-icon" style={{ background: 'rgba(59, 130, 246, 0.1)', padding: '12px', borderRadius: '50%', color: 'var(--info-500)', width: 'fit-content' }}><Package /></div>
               <div className="stat-info" style={{ marginTop: '16px' }}>
                 <h3 style={{ color: 'var(--text-secondary)', fontSize: 'var(--text-sm)', fontWeight: 'var(--font-medium)' }}>Total Orders</h3>
-                <p className="value" style={{ fontSize: 'var(--text-3xl)', fontWeight: 'var(--font-bold)', color: 'var(--text-primary)', margin: '4px 0' }}>{DEMO_ORDERS.length}</p>
+                <p className="value" style={{ fontSize: 'var(--text-3xl)', fontWeight: 'var(--font-bold)', color: 'var(--text-primary)', margin: '4px 0' }}>{orders.length}</p>
                 <span className="trend positive" style={{ color: 'var(--success-600)', fontSize: 'var(--text-sm)', fontWeight: 'var(--font-medium)' }}>↑ +5% this week</span>
               </div>
             </div>
@@ -237,10 +254,10 @@ const AdminDashboard = () => {
                       </select>
                     </td>
                     <td style={{ padding: '10px' }}>
-                      <input type="number" className="input input-sm" placeholder="0.00" value={editProductForm.price || ''} onChange={(e) => setEditProductForm({...editProductForm, price: parseFloat(e.target.value)})} style={{ padding: '4px', width: '80px' }} />
+                      <input type="number" min="0" className="input input-sm" placeholder="0.00" value={editProductForm.price ?? ''} onChange={(e) => setEditProductForm({...editProductForm, price: e.target.value === '' ? '' : parseFloat(e.target.value)})} style={{ padding: '4px', width: '80px' }} />
                     </td>
                     <td style={{ padding: '10px' }}>
-                      <input type="number" className="input input-sm" placeholder="0" value={editProductForm.stock || ''} onChange={(e) => setEditProductForm({...editProductForm, stock: parseInt(e.target.value, 10)})} style={{ padding: '4px', width: '80px' }} />
+                      <input type="number" min="0" className="input input-sm" placeholder="0" value={editProductForm.stock ?? ''} onChange={(e) => setEditProductForm({...editProductForm, stock: e.target.value === '' ? '' : parseInt(e.target.value, 10)})} style={{ padding: '4px', width: '80px' }} />
                     </td>
                     <td style={{ padding: '10px' }}>
                       <div style={{ display: 'flex', gap: '10px' }}>
@@ -269,10 +286,10 @@ const AdminDashboard = () => {
                           </select>
                         </td>
                         <td style={{ padding: '10px' }}>
-                          <input type="number" className="input input-sm" value={editProductForm.price} onChange={(e) => setEditProductForm({...editProductForm, price: parseFloat(e.target.value)})} style={{ padding: '4px', width: '80px' }} />
+                          <input type="number" min="0" className="input input-sm" value={editProductForm.price ?? ''} onChange={(e) => setEditProductForm({...editProductForm, price: e.target.value === '' ? '' : parseFloat(e.target.value)})} style={{ padding: '4px', width: '80px' }} />
                         </td>
                         <td style={{ padding: '10px' }}>
-                          <input type="number" className="input input-sm" value={editProductForm.stock} onChange={(e) => setEditProductForm({...editProductForm, stock: parseInt(e.target.value, 10)})} style={{ padding: '4px', width: '80px' }} />
+                          <input type="number" min="0" className="input input-sm" value={editProductForm.stock ?? ''} onChange={(e) => setEditProductForm({...editProductForm, stock: e.target.value === '' ? '' : parseInt(e.target.value, 10)})} style={{ padding: '4px', width: '80px' }} />
                         </td>
                         <td style={{ padding: '10px' }}>
                           <div style={{ display: 'flex', gap: '10px' }}>
@@ -285,7 +302,7 @@ const AdminDashboard = () => {
                       <>
                         <td style={{ padding: '10px', fontWeight: 'bold' }}>{product.name}</td>
                         <td style={{ padding: '10px' }}>{product.category}</td>
-                        <td style={{ padding: '10px' }}>${product.price}</td>
+                        <td style={{ padding: '10px' }}>{formatCurrency(product.price)}</td>
                         <td style={{ padding: '10px' }}>
                           <span style={{ padding: '4px 8px', borderRadius: '12px', fontSize: '0.8rem', backgroundColor: product.stock < 10 ? 'rgba(239, 68, 68, 0.1)' : 'rgba(34, 197, 94, 0.1)', color: product.stock < 10 ? 'var(--danger-600)' : 'var(--success-600)' }}>
                             {product.stock} in stock

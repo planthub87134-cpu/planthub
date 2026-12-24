@@ -10,52 +10,66 @@ export default function WeatherRecommendations() {
   const [recommendedPlants, setRecommendedPlants] = useState([]);
   const [loading, setLoading] = useState(true);
   
-  const fetchWeather = async (latitude, longitude) => {
-    try {
-      // Fetch weather from Open-Meteo (free, no API key required)
-      const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`);
-      const data = await response.json();
-      
-      if (data && data.current_weather) {
-        setWeatherData(data.current_weather);
-        filterPlantsByWeather(data.current_weather.temperature, data.current_weather.weathercode);
-      } else {
-        throw new Error("Could not fetch weather data");
-      }
-    } catch (error) {
-      console.error(error);
-      setLocationError("Error fetching weather data");
-      // Fallback mock weather if API fails
-      const mockWeather = { temperature: 28, weathercode: 1 };
-      setWeatherData(mockWeather);
-      filterPlantsByWeather(mockWeather.temperature, mockWeather.weathercode);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
     const fallbackLocation = { latitude: 28.6139, longitude: 77.2090 }; // New Delhi
 
-    // Check if geolocation is supported
+    const loadWeather = async (latitude, longitude) => {
+      try {
+        const response = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`,
+          { signal: controller.signal }
+        );
+        if (!response.ok) {
+          throw new Error(`Weather API error: ${response.status}`);
+        }
+        const data = await response.json();
+        if (!active) return;
+
+        if (data && data.current_weather) {
+          setWeatherData(data.current_weather);
+          filterPlantsByWeather(data.current_weather.temperature, data.current_weather.weathercode);
+        } else {
+          throw new Error("Could not fetch weather data");
+        }
+      } catch (error) {
+        if (error?.name === 'AbortError' || !active) return;
+        console.error(error);
+        setLocationError("Error fetching weather data");
+        const mockWeather = { temperature: 28, weathercode: 1 };
+        setWeatherData(mockWeather);
+        filterPlantsByWeather(mockWeather.temperature, mockWeather.weathercode);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
     if (!navigator.geolocation) {
       setLocationError("Geolocation is not supported by your browser. Showing default location.");
-      fetchWeather(fallbackLocation.latitude, fallbackLocation.longitude);
-      return;
+      loadWeather(fallbackLocation.latitude, fallbackLocation.longitude);
+      return () => {
+        active = false;
+        controller.abort();
+      };
     }
 
-    // Try to get location
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        fetchWeather(position.coords.latitude, position.coords.longitude);
+        if (active) loadWeather(position.coords.latitude, position.coords.longitude);
       },
-      (error) => {
-        // User denied location or timeout
+      () => {
+        if (!active) return;
         setLocationError("Location access denied or unavailable. Showing default location.");
-        fetchWeather(fallbackLocation.latitude, fallbackLocation.longitude);
+        loadWeather(fallbackLocation.latitude, fallbackLocation.longitude);
       },
       { timeout: 5000 }
     );
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, []);
 
   const filterPlantsByWeather = (temperature, weathercode) => {

@@ -4,9 +4,14 @@ const SupportContext = createContext(null);
 
 // Load tickets from localStorage or use default mock tickets
 const loadInitialTickets = () => {
-  const saved = localStorage.getItem('planthub_support_tickets');
-  if (saved) {
-    return JSON.parse(saved);
+  try {
+    const saved = localStorage.getItem('planthub_support_tickets');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    localStorage.removeItem('planthub_support_tickets');
   }
   return [
     {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router';
 import { 
   Clock, CheckCircle, Package, Truck, Search, AlertCircle, 
@@ -22,8 +22,15 @@ const ManagerDashboard = () => {
 
   const [isEditMode, setIsEditMode] = useState(false);
   const [dashboardData, setDashboardData] = useState(() => {
-    const saved = localStorage.getItem('managerDashboardData');
-    if (saved) return JSON.parse(saved);
+    try {
+      const saved = localStorage.getItem('managerDashboardData');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch {
+      localStorage.removeItem('managerDashboardData');
+    }
     return {
       otifRate: 92.5,
       avgDispatchTime: 4.2,
@@ -46,10 +53,33 @@ const ManagerDashboard = () => {
 
   const { otifRate, avgDispatchTime, qualityPassRate, totalRevenue, targetRevenue, recoveryPending } = dashboardData;
   const fgInventory = PRODUCTS.reduce((acc, p) => acc + p.stock, 0); // Finished Goods
-  const recoveryReceived = totalRevenue - recoveryPending;
+  const recoveryReceived = Math.max(0, totalRevenue - recoveryPending);
+  const revenuePct = targetRevenue > 0 ? Math.round((totalRevenue / targetRevenue) * 100) : 0;
+  const recoveredPct = totalRevenue > 0 ? (recoveryReceived / totalRevenue) * 100 : 0;
+  const pendingPct = totalRevenue > 0 ? (recoveryPending / totalRevenue) * 100 : 0;
 
-  // 4. Insights (Pricing & Top Sellers)
-  const topSellers = PRODUCTS.slice(0, 3).map(p => ({ ...p, sales: Math.floor(Math.random() * 500) + 100 })).sort((a,b)=>b.sales - a.sales);
+  // Deterministic derived figures (no Math.random() inside render)
+  const topSellers = useMemo(
+    () =>
+      PRODUCTS.slice(0, 3)
+        .map((p, idx) => ({ ...p, sales: 420 - idx * 75 }))
+        .sort((a, b) => b.sales - a.sales),
+    []
+  );
+  const pipelineCounts = [18, 24, 14, 32];
+  const categoryStockCounts = useMemo(() => {
+    const counts = {
+      'Indoor Plants': 0,
+      'Outdoor Plants': 0,
+      Seeds: 120,
+      Pots: 85,
+    };
+    PRODUCTS.forEach((p) => {
+      if (['Indoor', 'Succulent'].includes(p.category)) counts['Indoor Plants'] += p.stock || 0;
+      else counts['Outdoor Plants'] += p.stock || 0;
+    });
+    return Object.entries(counts);
+  }, []);
 
   const StatCard = ({ title, value, subtitle, icon: Icon, color, trend }) => (
     <div style={{
@@ -84,11 +114,14 @@ const ManagerDashboard = () => {
     </div>
   );
 
-  const ProgressBar = ({ progress, color, bg = '#f3f4f6' }) => (
-    <div style={{ width: '100%', background: bg, borderRadius: '8px', height: '8px', overflow: 'hidden' }}>
-      <div style={{ width: `${progress}%`, background: color, height: '100%', borderRadius: '8px' }}></div>
-    </div>
-  );
+  const ProgressBar = ({ progress, color, bg = '#f3f4f6' }) => {
+    const safeWidth = Math.min(100, Math.max(0, Number.isFinite(progress) ? progress : 0));
+    return (
+      <div style={{ width: '100%', background: bg, borderRadius: '8px', height: '8px', overflow: 'hidden' }}>
+        <div style={{ width: `${safeWidth}%`, background: color, height: '100%', borderRadius: '8px' }}></div>
+      </div>
+    );
+  };
 
   return (
     <div style={{ padding: '2rem', maxWidth: '1400px', margin: '0 auto', fontFamily: '"Inter", sans-serif', background: '#f8fafc', minHeight: '100vh' }}>
@@ -194,9 +227,9 @@ const ManagerDashboard = () => {
               <div style={{ marginBottom: '1.5rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontWeight: '600' }}>
                   <span>Revenue Achievement</span>
-                  <span style={{ color: '#3b82f6' }}>{Math.round((totalRevenue/targetRevenue)*100)}%</span>
+                  <span style={{ color: '#3b82f6' }}>{revenuePct}%</span>
                 </div>
-                <ProgressBar progress={(totalRevenue/targetRevenue)*100} color="#3b82f6" />
+                <ProgressBar progress={revenuePct} color="#3b82f6" />
               </div>
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontWeight: '600' }}>
@@ -229,7 +262,7 @@ const ManagerDashboard = () => {
                 {['Pending (Tayari)', 'In Production', 'Quality Check', 'Ready for Dispatch'].map((step, idx) => (
                   <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem', background: '#f8fafc', borderRadius: '8px', borderLeft: `4px solid ${['#ef4444', '#f59e0b', '#3b82f6', '#10b981'][idx]}` }}>
                     <span style={{ fontWeight: '600' }}>{step}</span>
-                    <span style={{ fontWeight: '800', fontSize: '1.1rem' }}>{Math.floor(Math.random() * 50) + 10}</span>
+                    <span style={{ fontWeight: '800', fontSize: '1.1rem' }}>{pipelineCounts[idx] ?? 0}</span>
                   </div>
                 ))}
               </div>
@@ -265,12 +298,12 @@ const ManagerDashboard = () => {
           <div style={{ background: 'white', padding: '2rem', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.04)' }}>
             <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1.5rem' }}>Recovery Breakdown</h3>
             <div style={{ width: '100%', height: '30px', display: 'flex', borderRadius: '8px', overflow: 'hidden', marginBottom: '1rem' }}>
-              <div style={{ width: `${(recoveryReceived/totalRevenue)*100}%`, background: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold', fontSize: '0.8rem' }}>Received</div>
-              <div style={{ width: `${(recoveryPending/totalRevenue)*100}%`, background: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold', fontSize: '0.8rem' }}>Pending</div>
+              <div style={{ width: `${Math.min(100, Math.max(0, recoveredPct))}%`, background: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold', fontSize: '0.8rem' }}>Received</div>
+              <div style={{ width: `${Math.min(100, Math.max(0, pendingPct))}%`, background: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold', fontSize: '0.8rem' }}>Pending</div>
             </div>
             <div style={{ display: 'flex', gap: '2rem', justifyContent: 'center' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><div style={{ width: '12px', height: '12px', background: '#10b981', borderRadius: '50%' }}></div> <span style={{ fontWeight: '600' }}>Recovered ({(recoveryReceived/totalRevenue*100).toFixed(1)}%)</span></div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><div style={{ width: '12px', height: '12px', background: '#ef4444', borderRadius: '50%' }}></div> <span style={{ fontWeight: '600' }}>Outstanding ({(recoveryPending/totalRevenue*100).toFixed(1)}%)</span></div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><div style={{ width: '12px', height: '12px', background: '#10b981', borderRadius: '50%' }}></div> <span style={{ fontWeight: '600' }}>Recovered ({recoveredPct.toFixed(1)}%)</span></div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><div style={{ width: '12px', height: '12px', background: '#ef4444', borderRadius: '50%' }}></div> <span style={{ fontWeight: '600' }}>Outstanding ({pendingPct.toFixed(1)}%)</span></div>
             </div>
           </div>
         </div>
@@ -289,10 +322,10 @@ const ManagerDashboard = () => {
             </div>
             <h4 style={{ fontWeight: '600', color: '#4b5563', marginBottom: '1rem' }}>Stock by Category</h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {['Indoor Plants', 'Outdoor Plants', 'Seeds', 'Pots'].map((cat, i) => (
-                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
+              {categoryStockCounts.map(([cat, count]) => (
+                <div key={cat} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.75rem', borderBottom: '1px solid #f1f5f9' }}>
                   <span style={{ fontWeight: '500', color: '#334155' }}>{cat}</span>
-                  <span style={{ fontWeight: '700' }}>{Math.floor(Math.random()*150)+20}</span>
+                  <span style={{ fontWeight: '700' }}>{count}</span>
                 </div>
               ))}
             </div>

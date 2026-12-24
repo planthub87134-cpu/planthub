@@ -9,20 +9,26 @@ const CartContext = createContext(null);
 export function CartProvider({ children }) {
   const [cart, setCart] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [isGift, setIsGift] = useState(false);
+  const [giftMessage, setGiftMessage] = useState('');
 
   useEffect(() => {
     const fetchOrders = async () => {
-      const { data, error } = await supabase
-        .from('orders')
-        .select('*, items:order_items(*)');
-      
-      if (!error && data) {
-        // Map items structure to match what UI expects
-        const mappedOrders = data.map(order => ({
-          ...order,
-          items: order.items || []
-        }));
-        setOrders(mappedOrders);
+      if (!supabase) return;
+      try {
+        const { data, error } = await supabase
+          .from('orders')
+          .select('*, items:order_items(*)');
+
+        if (!error && data) {
+          const mappedOrders = data.map((order) => ({
+            ...order,
+            items: order.items || [],
+          }));
+          setOrders(mappedOrders);
+        }
+      } catch (err) {
+        console.error('Error fetching orders:', err);
       }
     };
     fetchOrders();
@@ -33,40 +39,66 @@ export function CartProvider({ children }) {
     const size = product.selectedSize || 'Medium';
     const itemKey = `${product.id}-${size}`;
 
-    const existing = cart.find(item => (item.cartKey || item.id) === itemKey || (item.id === product.id && item.selectedSize === size));
-    if (existing) {
-      setCart(cart.map(item =>
-        ((item.cartKey || item.id) === itemKey || (item.id === product.id && item.selectedSize === size))
-          ? { ...item, qty: item.qty + qtyToAdd }
-          : item
-      ));
-    } else {
-      setCart([...cart, { ...product, selectedSize: size, qty: qtyToAdd, cartKey: itemKey, cartId: Date.now() + Math.random() }]);
-    }
+    setCart((prev) => {
+      const existing = prev.find(
+        (item) =>
+          (item.cartKey || `${item.id}-${item.selectedSize || 'Medium'}`) === itemKey
+      );
+      if (existing) {
+        return prev.map((item) =>
+          (item.cartKey || `${item.id}-${item.selectedSize || 'Medium'}`) === itemKey
+            ? { ...item, qty: item.qty + qtyToAdd }
+            : item
+        );
+      }
+      return [
+        ...prev,
+        {
+          ...product,
+          selectedSize: size,
+          qty: qtyToAdd,
+          cartKey: itemKey,
+          cartId: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        },
+      ];
+    });
 
-    // Fire unified analytics tracking (GA4 + Meta Pixel + Funnel)
     trackAddToCart(product, qtyToAdd, size);
   };
 
-  const removeFromCart = (productId) => {
-    const itemToRemove = cart.find(item => item.id === productId);
-    if (itemToRemove) {
-      trackRemoveFromCart(itemToRemove);
-    }
-    setCart(cart.filter(item => item.id !== productId));
+  const removeFromCart = (itemKeyOrId) => {
+    setCart((prev) => {
+      const itemToRemove = prev.find(
+        (item) => item.cartKey === itemKeyOrId || item.id === itemKeyOrId
+      );
+      if (itemToRemove) {
+        trackRemoveFromCart(itemToRemove);
+      }
+      return prev.filter(
+        (item) => item.cartKey !== itemKeyOrId && item.id !== itemKeyOrId
+      );
+    });
   };
 
-  const updateQuantity = (productId, qty) => {
+  const updateQuantity = (itemKeyOrId, qty) => {
     if (qty <= 0) {
-      removeFromCart(productId);
+      removeFromCart(itemKeyOrId);
       return;
     }
-    setCart(cart.map(item =>
-      item.id === productId ? { ...item, qty } : item
-    ));
+    setCart((prev) =>
+      prev.map((item) =>
+        item.cartKey === itemKeyOrId || item.id === itemKeyOrId
+          ? { ...item, qty }
+          : item
+      )
+    );
   };
 
-  const clearCart = () => setCart([]);
+  const clearCart = () => {
+    setCart([]);
+    setIsGift(false);
+    setGiftMessage('');
+  };
 
   const cartTotal = useMemo(() => {
     return cart.reduce((sum, item) => sum + item.price * item.qty, 0);
@@ -77,13 +109,13 @@ export function CartProvider({ children }) {
   }, [cart]);
 
   const addOrder = (order) => {
-    setOrders(prev => [...prev, order]);
+    setOrders((prev) => [order, ...prev]);
   };
 
   const updateOrderStatus = (orderId, newStatus) => {
-    setOrders(orders.map(o =>
-      o.id === orderId ? { ...o, status: newStatus } : o
-    ));
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, status: newStatus } : o))
+    );
   };
 
   const value = {
@@ -91,6 +123,10 @@ export function CartProvider({ children }) {
     orders,
     cartTotal,
     cartCount,
+    isGift,
+    setIsGift,
+    giftMessage,
+    setGiftMessage,
     addToCart,
     removeFromCart,
     updateQuantity,

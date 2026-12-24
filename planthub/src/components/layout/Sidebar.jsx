@@ -14,21 +14,23 @@ export default function Sidebar() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem('theme');
-    if (savedTheme === 'dark') {
-      setIsDarkMode(true);
-      document.documentElement.setAttribute('data-theme', 'dark');
-    }
+    try {
+      const savedTheme = localStorage.getItem('theme');
+      if (savedTheme === 'dark') {
+        setIsDarkMode(true);
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    } catch {}
   }, []);
 
   const toggleTheme = () => {
     if (isDarkMode) {
       document.documentElement.removeAttribute('data-theme');
-      localStorage.setItem('theme', 'light');
+      try { localStorage.setItem('theme', 'light'); } catch {}
       setIsDarkMode(false);
     } else {
       document.documentElement.setAttribute('data-theme', 'dark');
-      localStorage.setItem('theme', 'dark');
+      try { localStorage.setItem('theme', 'dark'); } catch {}
       setIsDarkMode(true);
     }
   };

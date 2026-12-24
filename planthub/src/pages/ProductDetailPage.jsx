@@ -66,11 +66,25 @@ export default function ProductDetailPage() {
   const [lightboxScale, setLightboxScale] = useState(1);
 
   useEffect(() => {
+    // Reset per-product state whenever navigating between /product/:id pages
+    setActiveImageIndex(0);
+    setSelectedSize('Medium');
+    setQty(1);
+    setAdded(false);
+    setPincode('');
+    setDeliveryStatus(null);
+    setReviews(MOCK_REVIEWS);
+    setShowReviewForm(false);
+    setHoverZoom({ active: false, x: 0, y: 0 });
+    setLightboxOpen(false);
+    setLightboxScale(1);
+
+    let active = true;
     const fetchProduct = async () => {
       setLoading(true);
       try {
         let foundProduct = null;
-        if (id) {
+        if (id && supabase) {
           const { data, error } = await supabase
             .from('products')
             .select('*')
@@ -88,6 +102,7 @@ export default function ProductDetailPage() {
           foundProduct = PRODUCTS.find(p => p.id === numericId || String(p.id) === String(id));
         }
 
+        if (!active) return;
         setProduct(foundProduct || null);
         if (foundProduct) {
           trackViewItem(foundProduct);
@@ -96,17 +111,21 @@ export default function ProductDetailPage() {
         console.error('Error fetching product:', err);
         const numericId = Number(id);
         const foundProduct = PRODUCTS.find(p => p.id === numericId || String(p.id) === String(id));
+        if (!active) return;
         setProduct(foundProduct || null);
         if (foundProduct) {
           trackViewItem(foundProduct);
         }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
 
     fetchProduct();
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    return () => {
+      active = false;
+    };
   }, [id]);
 
   if (loading) {
@@ -833,7 +852,7 @@ export default function ProductDetailPage() {
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          justify: 'center',
+          justifyContent: 'center',
           padding: '20px'
         }}>
           {/* Close & Controls Header */}

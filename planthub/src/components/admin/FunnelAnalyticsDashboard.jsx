@@ -27,8 +27,8 @@ import {
 } from 'lucide-react';
 
 export default function FunnelAnalyticsDashboard() {
-  const [funnel, setFunnel] = useState(getFunnelStats());
-  const [config, setConfig] = useState(getTrackingConfig());
+  const [funnel, setFunnel] = useState(getFunnelStats);
+  const [config, setConfig] = useState(getTrackingConfig);
   const [saveStatus, setSaveStatus] = useState('');
   const [liveEvents, setLiveEvents] = useState(() => {
     return (typeof window !== 'undefined' && window.__PLTHUB_LIVE_EVENTS) || [];
@@ -449,7 +449,13 @@ export default function FunnelAnalyticsDashboard() {
                         textOverflow: 'ellipsis',
                       }}
                     >
-                      {JSON.stringify(ev.payload)}
+                      {(() => {
+                        try {
+                          return JSON.stringify(ev.payload);
+                        } catch {
+                          return '[unserializable payload]';
+                        }
+                      })()}
                     </div>
                   )}
                 </div>

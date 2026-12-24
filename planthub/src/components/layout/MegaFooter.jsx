@@ -52,7 +52,7 @@ export default function MegaFooter() {
           <h4 className="footer-heading">Support</h4>
           <div className="footer-links">
             <Link to="/contact" className="footer-link">Contact Us</Link>
-            <Link to="/orders" className="footer-link">Track Order</Link>
+            <Link to="/track-order" className="footer-link">Track Order</Link>
             <Link to="/return-policy" className="footer-link">Returns & Refunds</Link>
             <Link to="/feedback" className="footer-link">Give Feedback</Link>
             <a href="mailto:support@planthub.com" className="footer-link">support@planthub.com</a>

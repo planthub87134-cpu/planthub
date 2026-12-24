@@ -2,12 +2,23 @@ import React, { useState, useEffect } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { trackContact } from '../../services/analytics';
 
+function readWhatsAppNumber() {
+  try {
+    const raw = localStorage.getItem('planthub_whatsapp_number') || '917209306446';
+    const digits = String(raw).replace(/\D/g, '');
+    if (digits.length === 10) return `91${digits}`;
+    return digits || '917209306446';
+  } catch {
+    return '917209306446';
+  }
+}
+
 export default function WhatsAppWidget() {
-  const [phoneNumber, setPhoneNumber] = useState(localStorage.getItem('planthub_whatsapp_number') || "7209306446");
+  const [phoneNumber, setPhoneNumber] = useState(readWhatsAppNumber);
 
   useEffect(() => {
     const handleUpdate = () => {
-      setPhoneNumber(localStorage.getItem('planthub_whatsapp_number') || "7209306446");
+      setPhoneNumber(readWhatsAppNumber());
     };
     window.addEventListener('whatsappNumberUpdated', handleUpdate);
     return () => window.removeEventListener('whatsappNumberUpdated', handleUpdate);
