@@ -1,8 +1,13 @@
 {
   "redirects": [
     {
-      "source": "/:path*",
-      "destination": "https://greenera-foundation.web.app/:path*",
+      "source": "/",
+      "destination": "https://greenera-foundation.web.app/",
+      "permanent": true
+    },
+    {
+      "source": "/:path+",
+      "destination": "https://greenera-foundation.web.app/:path+",
       "permanent": true
     }
   ]
