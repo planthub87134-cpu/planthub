@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router';
-import { 
-  ArrowLeft, ShoppingCart, Info, Droplets, Sun, Ruler, Package, MapPin, 
-  ShieldCheck, Truck, Star, Heart, Zap, Check, ZoomIn, ZoomOut, Maximize2, 
+import {
+  ArrowLeft, ShoppingCart, Info, Droplets, Sun, Ruler, Package, MapPin,
+  ShieldCheck, Truck, Star, Heart, Zap, Check, ZoomIn, ZoomOut, Maximize2,
   X, ChevronLeft, ChevronRight, Wind, Sparkles, Smile, ShieldAlert, Layers, RefreshCw
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -14,29 +14,29 @@ import { PRODUCTS } from '../utils/constants';
 import { trackViewItem, trackBeginCheckout } from '../services/analytics';
 
 const SIZE_OPTIONS = {
-  Small: { 
+  Small: {
     id: 'Small',
-    label: 'Small', 
-    pot: '6" Nursery Pot', 
-    height: '8 - 12 inches', 
-    multiplier: 0.85, 
-    desc: 'Compact size, perfect for desks & window sills' 
+    label: 'Small',
+    pot: '6" Nursery Pot',
+    height: '8 - 12 inches',
+    multiplier: 0.85,
+    desc: 'Compact size, perfect for desks & window sills'
   },
-  Medium: { 
+  Medium: {
     id: 'Medium',
-    label: 'Medium', 
-    pot: '8"-10" Standard Pot', 
-    height: '14 - 20 inches', 
-    multiplier: 1.0, 
-    desc: 'Standard healthy plant size for tables & stands' 
+    label: 'Medium',
+    pot: '8"-10" Standard Pot',
+    height: '14 - 20 inches',
+    multiplier: 1.0,
+    desc: 'Standard healthy plant size for tables & stands'
   },
-  Large: { 
+  Large: {
     id: 'Large',
-    label: 'Large', 
-    pot: '12"-14" Premium Pot', 
-    height: '24 - 32 inches', 
-    multiplier: 1.45, 
-    desc: 'Lush statement plant for floor corners & entryways' 
+    label: 'Large',
+    pot: '12"-14" Premium Pot',
+    height: '24 - 32 inches',
+    multiplier: 1.45,
+    desc: 'Lush statement plant for floor corners & entryways'
   }
 };
 
@@ -45,7 +45,7 @@ export default function ProductDetailPage() {
   const navigate = useNavigate();
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
-  
+
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -54,7 +54,7 @@ export default function ProductDetailPage() {
   const [added, setAdded] = useState(false);
   const [pincode, setPincode] = useState('');
   const [deliveryStatus, setDeliveryStatus] = useState(null);
-  
+
   // Reviews & Feedback
   const [reviews, setReviews] = useState(MOCK_REVIEWS);
   const [showReviewForm, setShowReviewForm] = useState(false);
@@ -158,11 +158,11 @@ export default function ProductDetailPage() {
   const galleryImages = product.images && Array.isArray(product.images) && product.images.length > 0
     ? product.images
     : [
-        product.image || 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&q=80&w=800',
-        'https://images.unsplash.com/photo-1545241047-6083a3684587?auto=format&fit=crop&q=80&w=800',
-        'https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&q=80&w=800',
-        'https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&q=80&w=800'
-      ];
+      product.image || 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&q=80&w=800',
+      'https://images.unsplash.com/photo-1545241047-6083a3684587?auto=format&fit=crop&q=80&w=800',
+      'https://images.unsplash.com/photo-1512428559087-560fa5ceab42?auto=format&fit=crop&q=80&w=800',
+      'https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&q=80&w=800'
+    ];
 
   const currentSizeObj = SIZE_OPTIONS[selectedSize] || SIZE_OPTIONS.Medium;
   const activePrice = Math.round(product.price * currentSizeObj.multiplier);
@@ -175,8 +175,8 @@ export default function ProductDetailPage() {
   const wateringGuide = careLevel === 'Beginner' || product.category === 'Succulent'
     ? 'Water sparingly once every 2-3 weeks. Allow soil to dry out fully before re-watering.'
     : careLevel === 'Advanced'
-    ? 'Keep soil consistently moist (not waterlogged). Mist leaves daily for humidity.'
-    : 'Water once a week or when top 1-2 inches of soil feels dry to touch.';
+      ? 'Keep soil consistently moist (not waterlogged). Mist leaves daily for humidity.'
+      : 'Water once a week or when top 1-2 inches of soil feels dry to touch.';
 
   const soilGuide = product.category === 'Succulent'
     ? 'Porous succulent mix with 60% perlite, sand & pumice for rapid drainage.'
@@ -257,7 +257,7 @@ export default function ProductDetailPage() {
 
   return (
     <div className="container page-enter" style={{ padding: 'var(--space-6) 0 var(--space-16) 0' }}>
-      
+
       {/* Breadcrumb Navigation */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: 'var(--space-6)' }}>
         <Link to="/" style={{ color: 'var(--text-secondary)', textDecoration: 'none' }}>Home</Link>
@@ -267,9 +267,9 @@ export default function ProductDetailPage() {
         <span style={{ color: 'var(--primary-700)', fontWeight: '600' }}>{product.name}</span>
       </div>
 
-      <button 
-        className="btn btn-ghost" 
-        onClick={() => navigate('/shop')} 
+      <button
+        className="btn btn-ghost"
+        onClick={() => navigate('/shop')}
         style={{ marginBottom: 'var(--space-6)', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
       >
         <ArrowLeft size={18} /> Back to Shop
@@ -277,33 +277,33 @@ export default function ProductDetailPage() {
 
       {/* Main Grid: Gallery & Main Info */}
       <div className="grid grid-2" style={{ gap: 'var(--space-10)', alignItems: 'start' }}>
-        
+
         {/* Left Column: Photo Gallery with Hover Zoom */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-          <div 
+          <div
             className="product-main-image-container"
             onMouseMove={handleMouseMove}
             onMouseLeave={handleMouseLeave}
             onClick={() => { setLightboxScale(1.5); setLightboxOpen(true); }}
-            style={{ 
-              position: 'relative', 
-              borderRadius: 'var(--radius-2xl)', 
-              overflow: 'hidden', 
+            style={{
+              position: 'relative',
+              borderRadius: 'var(--radius-2xl)',
+              overflow: 'hidden',
               boxShadow: '0 20px 30px -10px rgba(0, 0, 0, 0.12)',
               cursor: 'zoom-in',
               background: '#f1f5f9',
               height: '480px'
             }}
           >
-            <img 
-              src={galleryImages[activeImageIndex]} 
-              alt={product.name} 
+            <img
+              src={galleryImages[activeImageIndex]}
+              alt={product.name}
               style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
             />
 
             {/* Hover Magnifier Zoom Lens */}
             {hoverZoom.active && (
-              <div 
+              <div
                 style={{
                   position: 'absolute',
                   top: 0,
@@ -322,17 +322,17 @@ export default function ProductDetailPage() {
             )}
 
             {/* Zoom Badge Indicator */}
-            <div style={{ 
-              position: 'absolute', 
-              bottom: '16px', 
-              right: '16px', 
-              background: 'rgba(0, 0, 0, 0.65)', 
-              color: 'white', 
-              padding: '6px 12px', 
-              borderRadius: '20px', 
-              fontSize: '0.8rem', 
-              display: 'flex', 
-              alignItems: 'center', 
+            <div style={{
+              position: 'absolute',
+              bottom: '16px',
+              right: '16px',
+              background: 'rgba(0, 0, 0, 0.65)',
+              color: 'white',
+              padding: '6px 12px',
+              borderRadius: '20px',
+              fontSize: '0.8rem',
+              display: 'flex',
+              alignItems: 'center',
               gap: '6px',
               backdropFilter: 'blur(4px)'
             }}>
@@ -379,7 +379,7 @@ export default function ProductDetailPage() {
 
         {/* Right Column: Plant Info, Size Options & Action Buttons */}
         <div className="product-details animate-slide-left">
-          
+
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
               <span className="badge badge-outline" style={{ marginBottom: 'var(--space-2)' }}>{careLevel} • {product.category}</span>
@@ -390,8 +390,8 @@ export default function ProductDetailPage() {
                 Botanical Specimen: {product.scientificName || `${product.name} (L.)`}
               </p>
             </div>
-            
-            <button 
+
+            <button
               className={`btn ${isInWishlist(product.id) ? 'btn-secondary' : 'btn-ghost'}`}
               onClick={() => toggleWishlist(product)}
               style={{ borderRadius: '50%', width: '44px', height: '44px', padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
@@ -501,12 +501,12 @@ export default function ProductDetailPage() {
 
           {/* Add to Cart / Buy Now Action Buttons */}
           <div style={{ display: 'flex', gap: 'var(--space-4)', marginBottom: 'var(--space-8)', flexWrap: 'wrap' }}>
-            
+
             {/* Quantity Selector */}
             <div style={{ display: 'flex', alignItems: 'center', background: 'white', border: '1px solid var(--border-light)', borderRadius: 'var(--radius-lg)', height: '52px' }}>
-              <button 
+              <button
                 type="button"
-                onClick={() => setQty(Math.max(1, qty - 1))} 
+                onClick={() => setQty(Math.max(1, qty - 1))}
                 style={{ width: '40px', height: '100%', background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '1.2rem', fontWeight: 'bold' }}
               >
                 -
@@ -514,9 +514,9 @@ export default function ProductDetailPage() {
               <span style={{ padding: '0 16px', fontWeight: 'bold', fontSize: '1.1rem', borderLeft: '1px solid var(--border-light)', borderRight: '1px solid var(--border-light)' }}>
                 {qty}
               </span>
-              <button 
+              <button
                 type="button"
-                onClick={() => setQty(qty + 1)} 
+                onClick={() => setQty(qty + 1)}
                 style={{ width: '40px', height: '100%', background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '1.2rem', fontWeight: 'bold' }}
               >
                 +
@@ -524,8 +524,8 @@ export default function ProductDetailPage() {
             </div>
 
             {/* Add to Cart Button */}
-            <button 
-              className={`btn btn-lg ${added ? 'btn-success' : 'btn-primary'}`} 
+            <button
+              className={`btn btn-lg ${added ? 'btn-success' : 'btn-primary'}`}
               style={{ flex: 1, height: '52px', minWidth: '180px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', fontSize: '1.05rem' }}
               onClick={handleAddToCart}
               disabled={product.stock === 0}
@@ -535,8 +535,8 @@ export default function ProductDetailPage() {
             </button>
 
             {/* Buy Now Button */}
-            <button 
-              className="btn btn-lg btn-secondary" 
+            <button
+              className="btn btn-lg btn-secondary"
               style={{ flex: 1, height: '52px', minWidth: '180px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', fontSize: '1.05rem', background: '#eab308', color: '#1e293b', border: 'none' }}
               onClick={handleBuyNow}
               disabled={product.stock === 0}
@@ -553,10 +553,10 @@ export default function ProductDetailPage() {
               <h4 style={{ fontSize: '1rem', margin: 0, fontWeight: 'bold' }}>Check Delivery Availability</h4>
             </div>
             <div style={{ display: 'flex', gap: '10px' }}>
-              <input 
-                type="text" 
-                placeholder="Enter 6-digit Pincode" 
-                className="input" 
+              <input
+                type="text"
+                placeholder="Enter 6-digit Pincode"
+                className="input"
                 maxLength="6"
                 value={pincode}
                 onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
@@ -636,7 +636,7 @@ export default function ProductDetailPage() {
         </p>
 
         <div className="grid grid-3" style={{ gap: 'var(--space-6)' }}>
-          
+
           {/* Water */}
           <div style={{ background: 'white', padding: 'var(--space-6)', borderRadius: 'var(--radius-xl)', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
             <div style={{ display: 'inline-flex', padding: '12px', background: '#e0f2fe', borderRadius: '50%', color: '#0284c7', marginBottom: 'var(--space-4)' }}>
@@ -705,23 +705,23 @@ export default function ProductDetailPage() {
         {showReviewForm && (
           <form onSubmit={submitReview} className="card animate-slide-up" style={{ marginBottom: 'var(--space-8)', padding: 'var(--space-6)', border: '1px solid var(--primary-200)', background: 'var(--primary-50)' }}>
             <h3 style={{ marginBottom: 'var(--space-4)', fontSize: '1.2rem' }}>Write Your Plant Review</h3>
-            
+
             <div style={{ display: 'flex', gap: '16px', marginBottom: 'var(--space-4)', flexWrap: 'wrap' }}>
-              <input 
-                type="text" 
-                placeholder="Your Name" 
-                className="input" 
+              <input
+                type="text"
+                placeholder="Your Name"
+                className="input"
                 style={{ flex: 1, minWidth: '200px' }}
-                value={newReview.name} 
+                value={newReview.name}
                 onChange={(e) => setNewReview({ ...newReview, name: e.target.value })}
                 required
               />
-              <input 
-                type="text" 
-                placeholder="Review Title (e.g. Beautiful & Healthy!)" 
-                className="input" 
+              <input
+                type="text"
+                placeholder="Review Title (e.g. Beautiful & Healthy!)"
+                className="input"
                 style={{ flex: 2, minWidth: '240px' }}
-                value={newReview.title} 
+                value={newReview.title}
                 onChange={(e) => setNewReview({ ...newReview, title: e.target.value })}
               />
             </div>
@@ -730,19 +730,19 @@ export default function ProductDetailPage() {
               <span style={{ fontWeight: 'bold' }}>Rating:</span>
               <div style={{ display: 'flex', gap: '6px', color: 'var(--warning-500)', cursor: 'pointer' }}>
                 {[1, 2, 3, 4, 5].map(i => (
-                  <Star 
-                    key={i} 
-                    size={26} 
-                    fill={i <= newReview.rating ? "currentColor" : "none"} 
+                  <Star
+                    key={i}
+                    size={26}
+                    fill={i <= newReview.rating ? "currentColor" : "none"}
                     onClick={() => setNewReview({ ...newReview, rating: i })}
                   />
                 ))}
               </div>
             </div>
 
-            <textarea 
-              className="input" 
-              placeholder="Tell us about your experience with this plant..." 
+            <textarea
+              className="input"
+              placeholder="Tell us about your experience with this plant..."
               style={{ width: '100%', minHeight: '100px', marginBottom: 'var(--space-4)' }}
               value={newReview.text}
               onChange={(e) => setNewReview({ ...newReview, text: e.target.value })}
@@ -810,9 +810,9 @@ export default function ProductDetailPage() {
             {relatedPlants.map((item) => (
               <div key={item.id} className="card product-card card-hover" style={{ border: '1px solid var(--border-light)' }}>
                 <div style={{ position: 'relative', height: '220px', borderRadius: 'var(--radius-xl)', overflow: 'hidden', background: '#f1f5f9' }}>
-                  <img 
-                    src={item.image || 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&q=80&w=800'} 
-                    alt={item.name} 
+                  <img
+                    src={item.image || 'https://images.unsplash.com/photo-1485955900006-10f4d324d411?auto=format&fit=crop&q=80&w=800'}
+                    alt={item.name}
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
                   <div style={{ position: 'absolute', top: '10px', right: '10px' }}>
@@ -862,28 +862,28 @@ export default function ProductDetailPage() {
             </div>
 
             <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-              <button 
-                className="btn btn-ghost" 
+              <button
+                className="btn btn-ghost"
                 style={{ color: 'white', borderColor: 'rgba(255,255,255,0.3)' }}
                 onClick={() => setLightboxScale(prev => Math.min(prev + 0.5, 3))}
               >
                 <ZoomIn size={20} /> Zoom In
               </button>
-              <button 
-                className="btn btn-ghost" 
+              <button
+                className="btn btn-ghost"
                 style={{ color: 'white', borderColor: 'rgba(255,255,255,0.3)' }}
                 onClick={() => setLightboxScale(prev => Math.max(prev - 0.5, 1))}
               >
                 <ZoomOut size={20} /> Zoom Out
               </button>
-              <button 
-                className="btn btn-ghost" 
+              <button
+                className="btn btn-ghost"
                 style={{ color: 'white', borderColor: 'rgba(255,255,255,0.3)' }}
                 onClick={() => setLightboxScale(1)}
               >
                 <RefreshCw size={18} /> Reset
               </button>
-              <button 
+              <button
                 onClick={() => setLightboxOpen(false)}
                 style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', width: '40px', height: '40px', borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
@@ -894,12 +894,12 @@ export default function ProductDetailPage() {
 
           {/* Lightbox Main Canvas */}
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'auto', width: '100%' }}>
-            <img 
-              src={galleryImages[activeImageIndex]} 
-              alt="Zoomed view" 
-              style={{ 
-                maxHeight: '80vh', 
-                maxWidth: '90vw', 
+            <img
+              src={galleryImages[activeImageIndex]}
+              alt="Zoomed view"
+              style={{
+                maxHeight: '80vh',
+                maxWidth: '90vw',
                 transform: `scale(${lightboxScale})`,
                 transition: 'transform 0.25s ease-out',
                 borderRadius: '8px',
@@ -910,14 +910,14 @@ export default function ProductDetailPage() {
 
           {/* Lightbox Footer Navigation */}
           <div style={{ display: 'flex', gap: '16px', marginTop: '16px' }}>
-            <button 
+            <button
               className="btn btn-outline"
               style={{ color: 'white', borderColor: 'rgba(255,255,255,0.4)' }}
               onClick={() => setActiveImageIndex((activeImageIndex - 1 + galleryImages.length) % galleryImages.length)}
             >
               <ChevronLeft size={20} /> Previous Photo
             </button>
-            <button 
+            <button
               className="btn btn-outline"
               style={{ color: 'white', borderColor: 'rgba(255,255,255,0.4)' }}
               onClick={() => setActiveImageIndex((activeImageIndex + 1) % galleryImages.length)}

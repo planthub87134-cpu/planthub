@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useOutletContext } from 'react-router';
-import { 
-  Clock, CheckCircle, Package, Truck, Search, AlertCircle, 
+import {
+  Clock, CheckCircle, Package, Truck, Search, AlertCircle,
   TrendingUp, Users, DollarSign, Activity, Filter, ChevronRight,
   BarChart2, PieChart, ShieldCheck, Factory, Banknote, Target, ShoppingBag, Edit
 } from 'lucide-react';
@@ -10,12 +10,12 @@ import { DEMO_ORDERS, PRODUCTS } from '../utils/constants';
 const ManagerDashboard = () => {
   const context = useOutletContext();
   const activeView = context?.activeView;
-  const setActiveView = context?.setActiveView || (()=>{});
+  const setActiveView = context?.setActiveView || (() => { });
 
   // Default to overview if activeView is not one of our advanced tabs
   const defaultTabs = ['overview', 'operations', 'financials', 'inventory', 'insights'];
   const activeTab = defaultTabs.includes(activeView) ? activeView : 'overview';
-  
+
   const handleTabChange = (tab) => {
     setActiveView(tab);
   };
@@ -88,16 +88,16 @@ const ManagerDashboard = () => {
       display: 'flex', flexDirection: 'column', gap: '1rem',
       transition: 'transform 0.2s', cursor: 'default'
     }}
-    onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-4px)'}
-    onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
+      onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-4px)'}
+      onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div style={{ background: `${color}15`, padding: '12px', borderRadius: '12px', color: color }}>
           <Icon size={24} />
         </div>
         {trend && (
-          <span style={{ 
-            fontSize: '0.85rem', fontWeight: '600', 
+          <span style={{
+            fontSize: '0.85rem', fontWeight: '600',
             color: trend.startsWith('+') ? '#10b981' : '#ef4444',
             background: trend.startsWith('+') ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
             padding: '4px 8px', borderRadius: '20px'
@@ -125,7 +125,7 @@ const ManagerDashboard = () => {
 
   return (
     <div style={{ padding: '2rem', maxWidth: '1400px', margin: '0 auto', fontFamily: '"Inter", sans-serif', background: '#f8fafc', minHeight: '100vh' }}>
-      
+
       {/* Header */}
       <div style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
@@ -191,7 +191,7 @@ const ManagerDashboard = () => {
           { id: 'inventory', label: 'Inventory & Quality', icon: Package },
           { id: 'insights', label: 'Product Insights', icon: PieChart },
         ].map(tab => (
-          <button 
+          <button
             key={tab.id}
             onClick={() => handleTabChange(tab.id)}
             style={{
@@ -210,20 +210,20 @@ const ManagerDashboard = () => {
       </div>
 
       {/* Main Content Areas */}
-      
+
       {activeTab === 'overview' && (
         <div style={{ display: 'grid', gap: '2rem' }}>
           {/* Top KPIs */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem' }}>
-            <StatCard title="Total Revenue (YTD)" value={`₹ ${(totalRevenue/100000).toFixed(2)}L`} subtitle={`Target: ₹ ${(targetRevenue/100000).toFixed(2)}L`} icon={Target} color="#3b82f6" trend="+8.4%" />
+            <StatCard title="Total Revenue (YTD)" value={`₹ ${(totalRevenue / 100000).toFixed(2)}L`} subtitle={`Target: ₹ ${(targetRevenue / 100000).toFixed(2)}L`} icon={Target} color="#3b82f6" trend="+8.4%" />
             <StatCard title="Order Fulfillment (OTIF)" value={`${otifRate}%`} subtitle="On Time In Full" icon={CheckCircle} color="#10b981" trend="+1.2%" />
             <StatCard title="Avg Dispatch Time" value={`${avgDispatchTime} hrs`} subtitle="Order to Dispatch" icon={Truck} color="#f59e0b" trend="-0.5 hrs" />
-            <StatCard title="Recovery (Receivables)" value={`₹ ${(recoveryPending/100000).toFixed(2)}L`} subtitle="Pending Payment Collection" icon={Banknote} color="#ef4444" trend="-₹ 50k" />
+            <StatCard title="Recovery (Receivables)" value={`₹ ${(recoveryPending / 100000).toFixed(2)}L`} subtitle="Pending Payment Collection" icon={Banknote} color="#ef4444" trend="-₹ 50k" />
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1.5rem' }}>
             <div style={{ background: 'white', padding: '2rem', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.04)' }}>
-              <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '8px' }}><Target size={20} color="#3b82f6"/> Target vs Actual Achievement</h3>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '8px' }}><Target size={20} color="#3b82f6" /> Target vs Actual Achievement</h3>
               <div style={{ marginBottom: '1.5rem' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontWeight: '600' }}>
                   <span>Revenue Achievement</span>
@@ -239,15 +239,15 @@ const ManagerDashboard = () => {
                 <ProgressBar progress={88} color="#10b981" />
               </div>
             </div>
-            
+
             <div style={{ background: 'white', padding: '2rem', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.04)' }}>
-               <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '8px' }}><ShieldCheck size={20} color="#10b981"/> Quality Health</h3>
-               <div style={{ textAlign: 'center', padding: '1rem 0' }}>
-                 <div style={{ width: '120px', height: '120px', borderRadius: '50%', border: '8px solid #10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem auto' }}>
-                   <span style={{ fontSize: '1.8rem', fontWeight: '800', color: '#0f172a' }}>{qualityPassRate}%</span>
-                 </div>
-                 <p style={{ fontWeight: '600', color: '#64748b' }}>First Pass Yield (FPY)</p>
-               </div>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '8px' }}><ShieldCheck size={20} color="#10b981" /> Quality Health</h3>
+              <div style={{ textAlign: 'center', padding: '1rem 0' }}>
+                <div style={{ width: '120px', height: '120px', borderRadius: '50%', border: '8px solid #10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem auto' }}>
+                  <span style={{ fontSize: '1.8rem', fontWeight: '800', color: '#0f172a' }}>{qualityPassRate}%</span>
+                </div>
+                <p style={{ fontWeight: '600', color: '#64748b' }}>First Pass Yield (FPY)</p>
+              </div>
             </div>
           </div>
         </div>
@@ -278,7 +278,7 @@ const ManagerDashboard = () => {
                 </div>
               </div>
               <div style={{ background: '#f0fdf4', padding: '1.5rem', borderRadius: '12px', border: '1px solid #bbf7d0' }}>
-                <h4 style={{ margin: '0 0 0.5rem 0', color: '#166534', display: 'flex', alignItems: 'center', gap: '8px' }}><CheckCircle size={18}/> OTIF Rate</h4>
+                <h4 style={{ margin: '0 0 0.5rem 0', color: '#166534', display: 'flex', alignItems: 'center', gap: '8px' }}><CheckCircle size={18} /> OTIF Rate</h4>
                 <p style={{ margin: 0, fontSize: '1.5rem', fontWeight: '800', color: '#15803d' }}>{otifRate}%</p>
                 <p style={{ margin: '0.5rem 0 0 0', fontSize: '0.85rem', color: '#166534' }}>Target: 95% | Variance: -2.5%</p>
               </div>
@@ -290,9 +290,9 @@ const ManagerDashboard = () => {
       {activeTab === 'financials' && (
         <div style={{ display: 'grid', gap: '2rem' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.5rem' }}>
-            <StatCard title="Total Billing" value={`₹ ${(totalRevenue/100000).toFixed(2)}L`} icon={Banknote} color="#3b82f6" />
-            <StatCard title="Amount Recovered" value={`₹ ${(recoveryReceived/100000).toFixed(2)}L`} icon={TrendingUp} color="#10b981" />
-            <StatCard title="Pending Receivables" value={`₹ ${(recoveryPending/100000).toFixed(2)}L`} subtitle="Market Outstandings" icon={AlertCircle} color="#ef4444" />
+            <StatCard title="Total Billing" value={`₹ ${(totalRevenue / 100000).toFixed(2)}L`} icon={Banknote} color="#3b82f6" />
+            <StatCard title="Amount Recovered" value={`₹ ${(recoveryReceived / 100000).toFixed(2)}L`} icon={TrendingUp} color="#10b981" />
+            <StatCard title="Pending Receivables" value={`₹ ${(recoveryPending / 100000).toFixed(2)}L`} subtitle="Market Outstandings" icon={AlertCircle} color="#ef4444" />
           </div>
 
           <div style={{ background: 'white', padding: '2rem', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.04)' }}>
@@ -312,7 +312,7 @@ const ManagerDashboard = () => {
       {activeTab === 'inventory' && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
           <div style={{ background: 'white', padding: '2rem', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.04)' }}>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '8px' }}><Package size={20} color="#3b82f6"/> Finished Goods (FG)</h3>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '8px' }}><Package size={20} color="#3b82f6" /> Finished Goods (FG)</h3>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.5rem', background: '#eff6ff', borderRadius: '12px', marginBottom: '1.5rem' }}>
               <div>
                 <p style={{ margin: '0 0 0.5rem 0', color: '#1e3a8a', fontWeight: '600' }}>Total Ready Stock</p>
@@ -332,7 +332,7 @@ const ManagerDashboard = () => {
           </div>
 
           <div style={{ background: 'white', padding: '2rem', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.04)' }}>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '8px' }}><Factory size={20} color="#f59e0b"/> Quality Check (QC)</h3>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '8px' }}><Factory size={20} color="#f59e0b" /> Quality Check (QC)</h3>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
               <div style={{ padding: '1rem', background: '#f0fdf4', borderRadius: '8px', border: '1px solid #bbf7d0', textAlign: 'center' }}>
                 <p style={{ margin: '0 0 0.5rem 0', color: '#166534', fontWeight: '600' }}>QC Passed</p>
@@ -353,8 +353,8 @@ const ManagerDashboard = () => {
       {activeTab === 'insights' && (
         <div style={{ display: 'grid', gap: '2rem' }}>
           <div style={{ background: 'white', padding: '2rem', borderRadius: '16px', boxShadow: '0 4px 20px rgba(0,0,0,0.04)' }}>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '8px' }}><ShoppingBag size={20} color="#8b5cf6"/> Product & Pricing Insights (Top Performers)</h3>
-            
+            <h3 style={{ fontSize: '1.25rem', fontWeight: '700', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '8px' }}><ShoppingBag size={20} color="#8b5cf6" /> Product & Pricing Insights (Top Performers)</h3>
+
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
@@ -370,7 +370,7 @@ const ManagerDashboard = () => {
                   {topSellers.map((product, idx) => (
                     <tr key={product.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                       <td style={{ padding: '1rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                        <img src={product.image} alt={product.name} style={{ width: '48px', height: '48px', borderRadius: '8px', objectFit: 'cover' }} onError={e=>e.target.src='https://images.unsplash.com/photo-1497250681560-d160c9e42446?w=100'}/>
+                        <img src={product.image} alt={product.name} style={{ width: '48px', height: '48px', borderRadius: '8px', objectFit: 'cover' }} onError={e => e.target.src = 'https://images.unsplash.com/photo-1497250681560-d160c9e42446?w=100'} />
                         <span style={{ fontWeight: '600', color: '#0f172a' }}>{product.name}</span>
                       </td>
                       <td style={{ padding: '1rem', color: '#64748b' }}>{product.category}</td>

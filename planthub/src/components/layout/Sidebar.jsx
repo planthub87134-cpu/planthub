@@ -6,7 +6,7 @@ import { getInitials } from '../../utils/formatters';
 import { Home, ShoppingBag, BookOpen, MessageSquare, HelpCircle, Shield, Menu, X, Sun, Moon, ShoppingCart, LogOut, User, Activity, PackageOpen, Gift, MapPin, Box } from 'lucide-react';
 
 export default function Sidebar() {
-  const { user, signOut } = useAuth();
+  const { user, isAdmin, signOut } = useAuth();
   const { cartCount } = useCart();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -100,12 +100,12 @@ export default function Sidebar() {
             <NavLink to="/support" icon={<HelpCircle size={20} />} label="Support Center" />
           </div>
 
-          {user && ['admin', 'manager', 'agent'].includes(user.role) && (
+          {isAdmin && (
             <div className="sidebar-nav-group">
               <h4 className="sidebar-nav-title">Administration</h4>
-              {user.role === 'admin' && <NavLink to="/admin" icon={<Shield size={20} />} label="Admin Dashboard" />}
-              {(user.role === 'manager' || user.role === 'admin') && <NavLink to="/manager" icon={<Shield size={20} />} label="Manager Dashboard" />}
-              {(user.role === 'agent' || user.role === 'admin') && <NavLink to="/agent" icon={<Shield size={20} />} label="Agent Panel" />}
+              <NavLink to="/admin" icon={<Shield size={20} />} label="Admin Dashboard" />
+              <NavLink to="/manager" icon={<Shield size={20} />} label="Manager Dashboard" />
+              <NavLink to="/agent" icon={<Shield size={20} />} label="Agent Panel" />
             </div>
           )}
         </nav>

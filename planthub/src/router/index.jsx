@@ -133,7 +133,7 @@ export const router = createBrowserRouter([
   {
     path: '/admin',
     element: (
-      <ProtectedRoute requiredRole="admin">
+      <ProtectedRoute adminOnly>
         <DashboardLayout role="admin" />
       </ProtectedRoute>
     ),
@@ -144,7 +144,7 @@ export const router = createBrowserRouter([
   {
     path: '/manager',
     element: (
-      <ProtectedRoute requiredRole="manager">
+      <ProtectedRoute adminOnly>
         <DashboardLayout role="manager" />
       </ProtectedRoute>
     ),
@@ -155,7 +155,7 @@ export const router = createBrowserRouter([
   {
     path: '/agent',
     element: (
-      <ProtectedRoute requiredRole="agent">
+      <ProtectedRoute adminOnly>
         <DashboardLayout role="agent" />
       </ProtectedRoute>
     ),

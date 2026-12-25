@@ -1,11 +1,11 @@
-// PlantHub — Protected Route Component
+// PlantHub — Protected Route Component (Strict Admin-Only Enforcement)
 
 import React from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 
-export default function ProtectedRoute({ children, requiredRole }) {
-  const { user, loading } = useAuth();
+export default function ProtectedRoute({ children, requiredRole, adminOnly = false }) {
+  const { user, isAdmin, loading } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -16,23 +16,23 @@ export default function ProtectedRoute({ children, requiredRole }) {
     );
   }
 
-  // If user is not logged in, but we have AuthGate, they technically won't reach here.
-  // But just in case, redirect them.
+  const requiresAdmin =
+    adminOnly ||
+    requiredRole === 'admin' ||
+    requiredRole === 'manager' ||
+    requiredRole === 'agent';
+
+  // Logged-out users go to /login (except admin-only panels redirect quietly to home so they stay hidden)
   if (!user) {
+    if (requiresAdmin) {
+      return <Navigate to="/" replace />;
+    }
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // If a role is required and user doesn't have it (and is not an admin), deny access
-  if (requiredRole && user.role !== requiredRole && user.role !== 'admin') {
-    return (
-      <div style={{ textAlign: 'center', padding: '100px' }}>
-        <h2>Access Denied</h2>
-        <p>You do not have permission to view this page.</p>
-        <button onClick={() => window.location.href = '/'} className="btn btn-primary" style={{ marginTop: '20px' }}>
-          Back to Home
-        </button>
-      </div>
-    );
+  // Admin, Manager, and Agent panels are strictly Admin-only
+  if (requiresAdmin && !isAdmin) {
+    return <Navigate to="/" replace />;
   }
 
   return children;

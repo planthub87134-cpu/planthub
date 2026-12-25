@@ -4,10 +4,12 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useLocation } from 'react-router';
 import { initAllAnalytics, trackPageView, gaEvent } from '../../services/analytics';
+import { useAuth } from '../../context/AuthContext';
 import HeatmapOverlay from './HeatmapOverlay';
 import { Flame } from 'lucide-react';
 
 export default function AnalyticsTracker() {
+  const { isAdmin } = useAuth();
   const location = useLocation();
   const [showHeatmap, setShowHeatmap] = useState(false);
   const scrollMilestones = useRef({ 25: false, 50: false, 75: false, 90: false });
@@ -16,11 +18,16 @@ export default function AnalyticsTracker() {
   useEffect(() => {
     initAllAnalytics();
 
+    if (!isAdmin) {
+      setShowHeatmap(false);
+      return;
+    }
+
     // Listen to custom toggle events from Admin Dashboard or shortcuts
     const handleToggle = () => setShowHeatmap((prev) => !prev);
     window.addEventListener('toggle_planthub_heatmap', handleToggle);
 
-    // Keyboard shortcut: Ctrl + Shift + H (or Cmd + Shift + H)
+    // Keyboard shortcut: Ctrl + Shift + H (or Cmd + Shift + H) — Admin only
     const handleKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'h') {
         e.preventDefault();
@@ -33,7 +40,7 @@ export default function AnalyticsTracker() {
       window.removeEventListener('toggle_planthub_heatmap', handleToggle);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, []);
+  }, [isAdmin]);
 
   // Track page views on route change
   useEffect(() => {
@@ -62,6 +69,8 @@ export default function AnalyticsTracker() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, [location.pathname]);
+
+  if (!isAdmin) return null;
 
   return (
     <>

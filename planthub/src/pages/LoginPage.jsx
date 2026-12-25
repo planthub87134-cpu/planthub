@@ -16,15 +16,8 @@ import {
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router';
 
-const DEMO_ACCOUNTS = [
-  { label: 'Customer', email: 'user@example.com', password: 'user123' },
-  { label: 'Admin', email: 'admin@planthub.com', password: 'admin123' },
-  { label: 'Manager', email: 'manager@planthub.com', password: 'manager123' },
-  { label: 'Support Agent', email: 'agent@planthub.com', password: 'agent123' },
-];
-
 export default function LoginPage() {
-  const { user, login, register, resetPassword, signOut } = useAuth();
+  const { user, isAdmin, login, register, resetPassword, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const redirectTarget = location.state?.from?.pathname
@@ -63,28 +56,19 @@ export default function LoginPage() {
   };
 
   const redirectAfterLogin = (loggedInUser) => {
-    if (loggedInUser.role === 'admin') {
+    const isSafeCustomerTarget =
+      redirectTarget &&
+      !['/login', '/signup', '/admin', '/manager', '/agent'].some((p) =>
+        redirectTarget.startsWith(p)
+      );
+
+    if (loggedInUser.isAdmin) {
       navigate('/admin', { replace: true });
-    } else if (loggedInUser.role === 'manager') {
-      navigate('/manager', { replace: true });
-    } else if (loggedInUser.role === 'agent') {
-      navigate('/agent', { replace: true });
-    } else if (redirectTarget && redirectTarget !== '/login' && redirectTarget !== '/signup') {
+    } else if (isSafeCustomerTarget) {
       navigate(redirectTarget, { replace: true });
     } else {
       navigate('/profile', { replace: true });
     }
-  };
-
-  const handleDemoFill = (account) => {
-    setMode('login');
-    setError('');
-    setSuccessMsg('');
-    setFormData((prev) => ({
-      ...prev,
-      email: account.email,
-      password: account.password,
-    }));
   };
 
   const handleSubmit = async (e) => {
@@ -241,7 +225,7 @@ export default function LoginPage() {
                   Welcome back, {(user.name || 'User').split(' ')[0]}!
                 </h2>
                 <p className="auth-subtitle" style={{ marginBottom: 'var(--space-6)' }}>
-                  Signed in as <strong>{user.email}</strong> ({user.role || 'customer'})
+                  Signed in as <strong>{user.email}</strong>{isAdmin ? ' (Admin)' : ''}
                 </p>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -530,25 +514,6 @@ export default function LoginPage() {
                     </button>
                   )}
                 </form>
-
-                {mode === 'login' && (
-                  <div className="auth-demo-box">
-                    <div className="auth-demo-title">Quick Demo Login Fill</div>
-                    <div className="auth-demo-grid">
-                      {DEMO_ACCOUNTS.map((account) => (
-                        <button
-                          key={account.email}
-                          type="button"
-                          className="auth-demo-pill"
-                          onClick={() => handleDemoFill(account)}
-                        >
-                          <strong>{account.label}</strong>
-                          <span>{account.email}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
 
                 <div className="auth-footer">
                   {mode === 'login' ? (

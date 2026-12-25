@@ -10,7 +10,7 @@ const DEFAULT_CONTACT_INFO = {
 };
 
 const ContactPage = () => {
-  const { user } = useAuth();
+  const { isAdmin } = useAuth();
   const [sent, setSent] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
 
@@ -52,8 +52,6 @@ const ContactPage = () => {
     e.preventDefault();
     setSent(true);
   };
-
-  const isAdmin = user?.role === 'admin';
 
   return (
     <div className="contact-page container pt-8 pb-16">

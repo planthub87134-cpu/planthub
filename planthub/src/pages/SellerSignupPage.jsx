@@ -5,7 +5,7 @@ import { useNavigate, Navigate } from 'react-router';
 import { Link } from 'react-router';
 
 export default function SellerSignupPage() {
-  const { user, register } = useAuth();
+  const { user, isAdmin, register } = useAuth();
   const navigate = useNavigate();
   
   const [formData, setFormData] = useState({
@@ -25,7 +25,7 @@ export default function SellerSignupPage() {
   
   // If user exists (is logged in), redirect to home
   if (user) {
-    return <Navigate to={user.role === 'manager' ? '/manager' : '/'} replace />;
+    return <Navigate to={isAdmin ? '/admin' : '/profile'} replace />;
   }
   
   const handleChange = (e) => {
@@ -75,14 +75,15 @@ export default function SellerSignupPage() {
         email: cleanEmail,
         phone: formData.phone.trim(),
         password: formData.password,
-        role: 'manager'
+        sellerApplication: true,
       });
       if (regError) {
         setError(regError.message);
       } else if (needsEmailConfirmation) {
-        setSuccessMsg('Seller account created! Please confirm your email from your inbox before logging in.');
+        setSuccessMsg('Seller application submitted! Confirm your email and await admin approval.');
       } else {
-        navigate('/manager');
+        setSuccessMsg('Seller application submitted! Your account is awaiting admin approval.');
+        setTimeout(() => navigate('/profile'), 1500);
       }
     } catch {
       setError('Unable to create seller account right now. Please try again.');
