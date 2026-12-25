@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "greenera-foundation",
     "public": "dist",
     "ignore": [
       "firebase.json",
