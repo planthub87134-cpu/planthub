@@ -22,10 +22,10 @@ export default function ProtectedRoute({ children, requiredRole, adminOnly = fal
     requiredRole === 'manager' ||
     requiredRole === 'agent';
 
-  // Logged-out users go to /login (except admin-only panels redirect quietly to home so they stay hidden)
+  // Logged-out users trying to open admin-only panels go to /admin/login; others go to /login
   if (!user) {
     if (requiresAdmin) {
-      return <Navigate to="/" replace />;
+      return <Navigate to="/admin/login" state={{ from: location }} replace />;
     }
     return <Navigate to="/login" state={{ from: location }} replace />;
   }

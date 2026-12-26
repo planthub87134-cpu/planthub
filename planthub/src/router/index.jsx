@@ -1,4 +1,4 @@
-import { createBrowserRouter, Link } from 'react-router';
+import { createBrowserRouter, Link, Navigate } from 'react-router';
 import PageLayout from '../components/layout/PageLayout';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import LandingPage from '../pages/LandingPage';
@@ -27,6 +27,7 @@ import CRMDashboard from '../components/admin/CRMDashboard';
 import SignupPage from '../pages/SignupPage';
 import SellerSignupPage from '../pages/SellerSignupPage';
 import LoginPage from '../pages/LoginPage';
+import AdminLoginPage from '../pages/AdminLoginPage';
 import PrivacyPolicy from '../pages/policies/PrivacyPolicy';
 import ReturnPolicy from '../pages/policies/ReturnPolicy';
 import CookiePolicy from '../pages/policies/CookiePolicy';
@@ -42,6 +43,10 @@ export const router = createBrowserRouter([
       { path: 'signup', element: <SignupPage /> },
       { path: 'seller-signup', element: <SellerSignupPage /> },
       { path: 'login', element: <LoginPage /> },
+      { path: 'admin/login', element: <AdminLoginPage /> },
+      { path: 'admin-login', element: <Navigate to="/admin/login" replace /> },
+      { path: 'manager/login', element: <Navigate to="/admin/login" replace /> },
+      { path: 'agent/login', element: <Navigate to="/admin/login" replace /> },
       { path: 'shop', element: <ShopPage /> },
       { path: 'product/:id', element: <ProductDetailPage /> },
       { path: 'builder', element: <BuilderPage /> },
