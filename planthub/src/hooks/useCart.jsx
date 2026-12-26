@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useMemo, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
+import { useAuth } from '../context/AuthContext';
 import { trackAddToCart, trackRemoveFromCart } from '../services/analytics';
 
 const CartContext = createContext(null);
@@ -45,6 +46,7 @@ function readPersistedCart() {
 }
 
 export function CartProvider({ children }) {
+  const { user } = useAuth();
   const initialState = useMemo(() => readPersistedCart(), []);
   const [cart, setCart] = useState(() => (Array.isArray(initialState?.cart) ? initialState.cart : []));
   const [orders, setOrders] = useState([]);
@@ -65,9 +67,16 @@ export function CartProvider({ children }) {
     const fetchOrders = async () => {
       if (!supabase) return;
       try {
-        const { data, error } = await supabase
+        let query = supabase
           .from('orders')
           .select('*, items:order_items(*)');
+
+        // Under RLS, Supabase enforces row access server-side; also scope client query for customers
+        if (user && !user.isAdmin) {
+          query = query.eq('user_id', user.id);
+        }
+
+        const { data, error } = await query;
 
         if (!error && data) {
           const mappedOrders = data.map((order) => ({
@@ -81,7 +90,7 @@ export function CartProvider({ children }) {
       }
     };
     fetchOrders();
-  }, []);
+  }, [user?.id, user?.isAdmin]);
 
   const addToCart = (product, customQty) => {
     const qtyToAdd = customQty || product.qty || 1;

@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
 import { Gift, Briefcase, Sparkles, MessageSquare, Package, Star, ArrowRight, CheckCircle2 } from 'lucide-react';
-import { Link } from 'react-router';
+import { supabase } from '../lib/supabase';
+import { useAuth } from '../context/AuthContext';
 
 export default function GiftingPage() {
+  const { user } = useAuth();
   const [quoteSent, setQuoteSent] = useState(false);
+  const [sending, setSending] = useState(false);
   const [quoteForm, setQuoteForm] = useState({
     name: '',
     company: '',
@@ -12,14 +15,37 @@ export default function GiftingPage() {
     details: '',
   });
 
-  const handleQuoteSubmit = (e) => {
+  const handleQuoteSubmit = async (e) => {
     e.preventDefault();
-    try {
-      const prev = JSON.parse(localStorage.getItem('planthub_gift_quotes') || '[]');
-      const list = Array.isArray(prev) ? prev : [];
-      list.unshift({ ...quoteForm, id: `Q-${Date.now()}`, createdAt: new Date().toISOString() });
-      localStorage.setItem('planthub_gift_quotes', JSON.stringify(list));
-    } catch {}
+    setSending(true);
+
+    const payload = {
+      user_id: user?.id || null,
+      name: quoteForm.name.trim(),
+      company: quoteForm.company.trim() || null,
+      email: quoteForm.email.trim(),
+      phone: quoteForm.phone.trim(),
+      details: quoteForm.details.trim(),
+    };
+
+    let savedToDb = false;
+    if (supabase) {
+      try {
+        const { error } = await supabase.from('gift_quotes').insert(payload);
+        if (!error) savedToDb = true;
+      } catch {}
+    }
+
+    if (!savedToDb) {
+      try {
+        const prev = JSON.parse(localStorage.getItem('planthub_gift_quotes') || '[]');
+        const list = Array.isArray(prev) ? prev : [];
+        list.unshift({ ...payload, id: `Q-${Date.now()}`, created_at: new Date().toISOString() });
+        localStorage.setItem('planthub_gift_quotes', JSON.stringify(list));
+      } catch {}
+    }
+
+    setSending(false);
     setQuoteSent(true);
     setQuoteForm({ name: '', company: '', email: '', phone: '', details: '' });
   };
@@ -157,8 +183,8 @@ export default function GiftingPage() {
                 <textarea className="input textarea" placeholder="Tell us about the occasion, estimated quantity, and if you need logo printing..." value={quoteForm.details} onChange={(e) => setQuoteForm((p) => ({ ...p, details: e.target.value }))} required></textarea>
               </div>
               
-              <button type="submit" className="btn btn-primary btn-block btn-lg" style={{ marginTop: 'var(--space-2)' }}>
-                Submit Request
+              <button type="submit" disabled={sending} className="btn btn-primary btn-block btn-lg" style={{ marginTop: 'var(--space-2)' }}>
+                {sending ? 'Submitting...' : 'Submit Request'}
               </button>
               <p style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 'var(--space-4)' }}>
                 Or chat with us directly via the WhatsApp button!

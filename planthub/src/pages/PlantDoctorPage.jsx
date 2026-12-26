@@ -118,6 +118,11 @@ export default function PlantDoctorPage() {
           <div style={{ display: 'inline-flex', padding: '16px', background: 'rgba(255,255,255,0.1)', borderRadius: '50%', marginBottom: 'var(--space-4)' }}>
             <Activity size={40} color="white" />
           </div>
+          <div style={{ marginBottom: 'var(--space-3)' }}>
+            <span style={{ display: 'inline-block', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', padding: '4px 12px', borderRadius: '999px', background: 'rgba(255,255,255,0.2)', color: '#fef08a' }}>
+              Beta Preview (Demo Diagnosis)
+            </span>
+          </div>
           <h1 style={{ fontSize: '3rem', marginBottom: 'var(--space-4)' }}>AI Plant Doctor 🩺</h1>
           <p style={{ fontSize: '1.2rem', color: 'var(--primary-100)', lineHeight: '1.6' }}>
             Is your plant looking sad? Upload a photo of the sick leaves or stem, and our AI will instantly diagnose the problem and provide a treatment plan.

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Package, DollarSign, Users, AlertCircle, Edit, Trash2 } from 'lucide-react';
 import { PRODUCTS, DEMO_ORDERS } from '../utils/constants';
 import { formatCurrency } from '../utils/formatters';
+import { supabase } from '../lib/supabase';
 import CRMDashboard from '../components/admin/CRMDashboard';
 import FunnelAnalyticsDashboard from '../components/admin/FunnelAnalyticsDashboard';
 
@@ -32,7 +33,57 @@ const AdminDashboard = () => {
   const [inventory, setInventory] = useState(PRODUCTS);
   const [users, setUsers] = useState(MOCK_USERS);
   const [orders, setOrders] = useState(DEMO_ORDERS);
-  const [whatsappNumber, setWhatsappNumber] = useState(localStorage.getItem('planthub_whatsapp_number') || '7209306446');
+  const [inquiries, setInquiries] = useState([]);
+  const [feedbackList, setFeedbackList] = useState([]);
+  const [giftQuotes, setGiftQuotes] = useState([]);
+  const [dbStatus, setDbStatus] = useState('');
+  const [whatsappNumber, setWhatsappNumber] = useState(() => {
+    try { return localStorage.getItem('planthub_whatsapp_number') || '7209306446'; } catch { return '7209306446'; }
+  });
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    const loadLiveData = async () => {
+      try {
+        const [prodRes, ordRes, msgRes, fbRes, quoteRes] = await Promise.all([
+          supabase.from('products').select('*').order('id', { ascending: true }),
+          supabase.from('orders').select('*, items:order_items(*)').order('date', { ascending: false }),
+          supabase.from('contact_messages').select('*').order('created_at', { ascending: false }),
+          supabase.from('feedback').select('*').order('created_at', { ascending: false }),
+          supabase.from('gift_quotes').select('*').order('created_at', { ascending: false }),
+        ]);
+
+        if (!active) return;
+        if (!prodRes.error && Array.isArray(prodRes.data) && prodRes.data.length > 0) {
+          setInventory(prodRes.data);
+        }
+        if (!ordRes.error && Array.isArray(ordRes.data)) {
+          setOrders(
+            ordRes.data.map((o) => ({
+              ...o,
+              trackingNumber: o.trackingnumber || o.trackingNumber || '-',
+              customer: o.customer_name || o.customer_email || 'Customer',
+              items: Array.isArray(o.items) ? o.items : [],
+            }))
+          );
+        }
+        if (!msgRes.error && Array.isArray(msgRes.data)) setInquiries(msgRes.data);
+        if (!fbRes.error && Array.isArray(fbRes.data)) setFeedbackList(fbRes.data);
+        if (!quoteRes.error && Array.isArray(quoteRes.data)) setGiftQuotes(quoteRes.data);
+
+        if (!prodRes.error && !ordRes.error) {
+          setDbStatus('Connected to live Supabase database');
+        }
+      } catch (err) {
+        console.error('Admin live sync error:', err);
+      }
+    };
+    loadLiveData();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Inventory State
   const [editingProductId, setEditingProductId] = useState(null);
@@ -44,39 +95,70 @@ const AdminDashboard = () => {
     setEditProductForm(product);
   };
 
-  const handleSaveProduct = () => {
+  const handleSaveProduct = async () => {
     const parsedPrice = Number(editProductForm.price);
     const parsedStock = Number(editProductForm.stock);
     if (!editProductForm.name?.trim() || Number.isNaN(parsedPrice) || parsedPrice < 0 || Number.isNaN(parsedStock) || parsedStock < 0) {
       alert('Please enter a valid plant name, price, and stock.');
       return;
     }
-    setInventory(inventory.map(p => p.id === editingProductId ? { ...editProductForm, name: editProductForm.name.trim(), price: parsedPrice, stock: Math.floor(parsedStock) } : p));
+    const updated = {
+      ...editProductForm,
+      name: editProductForm.name.trim(),
+      price: parsedPrice,
+      stock: Math.floor(parsedStock),
+    };
+    if (supabase && typeof editingProductId === 'number') {
+      const { error } = await supabase
+        .from('products')
+        .update({
+          name: updated.name,
+          category: updated.category,
+          price: updated.price,
+          stock: updated.stock,
+        })
+        .eq('id', editingProductId);
+      if (error) {
+        alert(`Could not save to Supabase: ${error.message}`);
+      }
+    }
+    setInventory(inventory.map(p => p.id === editingProductId ? updated : p));
     setEditingProductId(null);
   };
 
-  const handleAddProduct = () => {
+  const handleAddProduct = async () => {
     const parsedPrice = Number(editProductForm.price);
     const parsedStock = Number(editProductForm.stock);
     if (!editProductForm.name?.trim() || Number.isNaN(parsedPrice) || parsedPrice <= 0) {
       alert('Please enter a plant name and a valid price.');
       return;
     }
-    const newProduct = {
-      ...editProductForm,
+    const cleanPayload = {
       name: editProductForm.name.trim(),
       category: editProductForm.category || 'Indoor',
       price: parsedPrice,
       stock: Number.isNaN(parsedStock) || parsedStock < 0 ? 0 : Math.floor(parsedStock),
-      id: `P${Date.now().toString().slice(-6)}`,
-      image: editProductForm.image || 'https://images.unsplash.com/photo-1550989460-0adf9ea622e2?w=500' // fallback image
+      image: editProductForm.image || 'https://images.unsplash.com/photo-1550989460-0adf9ea622e2?w=500',
     };
-    setInventory([...inventory, newProduct]);
+    let created = { ...cleanPayload, id: `P${Date.now().toString().slice(-6)}` };
+    if (supabase) {
+      const { data, error } = await supabase.from('products').insert(cleanPayload).select().single();
+      if (!error && data) created = data;
+      else if (error) alert(`Saved locally (Supabase error: ${error.message})`);
+    }
+    setInventory([...inventory, created]);
     setIsAddingProduct(false);
     setEditProductForm({});
   };
   
-  const handleDeleteProduct = (id) => {
+  const handleDeleteProduct = async (id) => {
+    if (supabase && typeof id === 'number') {
+      const { error } = await supabase.from('products').delete().eq('id', id);
+      if (error) {
+        alert(`Could not delete from Supabase: ${error.message}`);
+        return;
+      }
+    }
     setInventory(inventory.filter(p => p.id !== id));
   };
 
@@ -115,7 +197,13 @@ const AdminDashboard = () => {
     setEditOrderStatus(order.status);
   };
 
-  const handleSaveOrderStatus = (id) => {
+  const handleSaveOrderStatus = async (id) => {
+    if (supabase) {
+      const { error } = await supabase.from('orders').update({ status: editOrderStatus }).eq('id', id);
+      if (error) {
+        alert(`Could not update order in Supabase: ${error.message}`);
+      }
+    }
     setOrders(orders.map(o => o.id === id ? { ...o, status: editOrderStatus } : o));
     setEditingOrderId(null);
   };
@@ -145,16 +233,17 @@ const AdminDashboard = () => {
     <div className="dashboard-page container" style={{ padding: '20px' }}>
       <div className="dashboard-header" style={{ marginBottom: '20px' }}>
         <h1>Admin Dashboard</h1>
-        <p>Welcome back! Here's what's happening today.</p>
+        <p>Welcome back! Here&apos;s what&apos;s happening today. {dbStatus && <span style={{ color: 'var(--success-600)', fontWeight: 600 }}>• {dbStatus}</span>}</p>
       </div>
 
       <div style={{ display: 'flex', gap: '15px', marginBottom: '30px', flexWrap: 'wrap' }}>
         <button className={`btn ${activeTab === 'overview' ? 'btn-admin' : 'btn-secondary'} hover-scale`} onClick={() => setActiveTab('overview')}>Overview</button>
         <button className={`btn ${activeTab === 'inventory' ? 'btn-admin' : 'btn-secondary'} hover-scale`} onClick={() => setActiveTab('inventory')}>Inventory Management</button>
         <button className={`btn ${activeTab === 'orders' ? 'btn-admin' : 'btn-secondary'} hover-scale`} onClick={() => setActiveTab('orders')}>Order Management</button>
-        <button className={`btn ${activeTab === 'refunds' ? 'btn-admin' : 'btn-secondary'} hover-scale`} onClick={() => setActiveTab('refunds')}>Refunds & Damages</button>
+        <button className={`btn ${activeTab === 'inquiries' ? 'btn-admin' : 'btn-secondary'} hover-scale`} onClick={() => setActiveTab('inquiries')}>Inquiries &amp; Feedback ({inquiries.length + feedbackList.length + giftQuotes.length})</button>
+        <button className={`btn ${activeTab === 'refunds' ? 'btn-admin' : 'btn-secondary'} hover-scale`} onClick={() => setActiveTab('refunds')}>Refunds &amp; Damages</button>
         <button className={`btn ${activeTab === 'users' ? 'btn-admin' : 'btn-secondary'} hover-scale`} onClick={() => setActiveTab('users')}>User Management</button>
-        <button className={`btn ${activeTab === 'crm' ? 'btn-admin' : 'btn-secondary'} hover-scale`} onClick={() => setActiveTab('crm')}>CRM & Doctor</button>
+        <button className={`btn ${activeTab === 'crm' ? 'btn-admin' : 'btn-secondary'} hover-scale`} onClick={() => setActiveTab('crm')}>CRM &amp; Doctor</button>
         <button className={`btn ${activeTab === 'settings' ? 'btn-admin' : 'btn-secondary'} hover-scale`} onClick={() => setActiveTab('settings')}>Settings</button>
       </div>
 
@@ -575,6 +664,67 @@ const AdminDashboard = () => {
       {activeTab === 'funnel' && (
         <div className="animate-slide-up">
           <FunnelAnalyticsDashboard />
+        </div>
+      )}
+
+      {activeTab === 'inquiries' && (
+        <div className="animate-slide-up" style={{ display: 'grid', gap: '24px' }}>
+          <div className="card" style={{ padding: '24px', borderRadius: 'var(--radius-xl)' }}>
+            <h2 style={{ fontSize: 'var(--text-xl)', marginBottom: '12px' }}>Contact Messages ({inquiries.length})</h2>
+            {inquiries.length === 0 ? (
+              <p style={{ color: 'var(--text-muted)' }}>No contact messages yet (or run <code>supabase/schema_and_rls.sql</code> in Supabase SQL Editor).</p>
+            ) : (
+              <div style={{ display: 'grid', gap: '12px' }}>
+                {inquiries.map((m) => (
+                  <div key={m.id} style={{ padding: '14px', border: '1px solid var(--border-light)', borderRadius: '10px', background: 'var(--bg-secondary)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                      <strong>{m.subject}</strong>
+                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{m.name} ({m.email})</span>
+                    </div>
+                    <p style={{ marginTop: '6px', color: 'var(--text-secondary)' }}>{m.message}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="card" style={{ padding: '24px', borderRadius: 'var(--radius-xl)' }}>
+            <h2 style={{ fontSize: 'var(--text-xl)', marginBottom: '12px' }}>Customer Feedback ({feedbackList.length})</h2>
+            {feedbackList.length === 0 ? (
+              <p style={{ color: 'var(--text-muted)' }}>No feedback submissions yet.</p>
+            ) : (
+              <div style={{ display: 'grid', gap: '12px' }}>
+                {feedbackList.map((f) => (
+                  <div key={f.id} style={{ padding: '14px', border: '1px solid var(--border-light)', borderRadius: '10px', background: 'var(--bg-secondary)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <strong>{f.category}</strong>
+                      <span>{'★'.repeat(f.rating)}{'☆'.repeat(Math.max(0, 5 - f.rating))}</span>
+                    </div>
+                    <p style={{ marginTop: '6px', color: 'var(--text-secondary)' }}>{f.message}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="card" style={{ padding: '24px', borderRadius: 'var(--radius-xl)' }}>
+            <h2 style={{ fontSize: 'var(--text-xl)', marginBottom: '12px' }}>Bulk Gifting Quotes ({giftQuotes.length})</h2>
+            {giftQuotes.length === 0 ? (
+              <p style={{ color: 'var(--text-muted)' }}>No bulk gifting quotes yet.</p>
+            ) : (
+              <div style={{ display: 'grid', gap: '12px' }}>
+                {giftQuotes.map((q) => (
+                  <div key={q.id} style={{ padding: '14px', border: '1px solid var(--border-light)', borderRadius: '10px', background: 'var(--bg-secondary)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                      <strong>{q.name} {q.company ? `(${q.company})` : ''}</strong>
+                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{q.email} • {q.phone}</span>
+                    </div>
+                    <p style={{ marginTop: '6px', color: 'var(--text-secondary)' }}>{q.details}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

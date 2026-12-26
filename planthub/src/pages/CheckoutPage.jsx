@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Truck, CheckCircle, ShieldCheck, AlertCircle, ShoppingBag } from 'lucide-react';
+import { Truck, CheckCircle, ShieldCheck, AlertCircle, ShoppingBag, Banknote, CreditCard } from 'lucide-react';
 import { useCart } from '../hooks/useCart';
+import { useAuth } from '../context/AuthContext';
 import { formatCurrency } from '../utils/formatters';
 import { supabase } from '../lib/supabase';
 import { trackBeginCheckout, trackAddPaymentInfo, trackPurchase } from '../services/analytics';
@@ -29,6 +30,7 @@ const loadRazorpayScript = () => {
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const {
     cart,
     cartTotal,
@@ -39,13 +41,15 @@ const CheckoutPage = () => {
     addOrder,
     clearCart,
   } = useCart();
+
   const [step, setStep] = useState(1);
+  const [paymentMethod, setPaymentMethod] = useState('cod'); // 'cod' | 'razorpay'
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
+    name: user?.name || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
     address: '',
     city: '',
     zip: '',
@@ -78,15 +82,15 @@ const CheckoutPage = () => {
   const handleNext = (e) => {
     e.preventDefault();
     setErrorMsg('');
-    trackAddPaymentInfo(finalTotal, 'Razorpay / Cards / UPI');
+    trackAddPaymentInfo(finalTotal, paymentMethod === 'cod' ? 'Cash on Delivery' : 'Razorpay');
     setStep(2);
   };
 
-  const saveOrderToSupabase = async (paymentId) => {
+  const saveOrderToSupabase = async (paymentId, method = paymentMethod) => {
     const uniqueSuffix = `${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 90 + 10)}`;
     const orderId = `ORD${uniqueSuffix}`;
 
-    const dbOrder = {
+    const baseOrder = {
       id: orderId,
       total: finalTotal,
       status: 'pending',
@@ -94,31 +98,55 @@ const CheckoutPage = () => {
       trackingnumber: `TRK-PH-${uniqueSuffix}`,
     };
 
+    const extendedOrder = {
+      ...baseOrder,
+      user_id: user?.id || null,
+      customer_name: formData.name.trim(),
+      customer_email: formData.email.trim(),
+      customer_phone: formData.phone.trim(),
+      shipping_address: `${formData.address.trim()}, ${formData.city.trim()} - ${formData.zip.trim()}`,
+      payment_method: method,
+      payment_id: paymentId,
+      coupon_code: appliedCoupon?.code || null,
+      discount_amount: discountAmount || 0,
+      is_gift: Boolean(isGift),
+      gift_message: isGift ? giftMessage : '',
+    };
+
     if (supabase) {
       try {
-        const { error: orderError } = await supabase.from('orders').insert(dbOrder);
+        let { error: orderError } = await supabase.from('orders').insert(extendedOrder);
+        // Graceful fallback if optional columns haven't been added via schema_and_rls.sql yet
+        if (orderError && /column/i.test(orderError.message || '')) {
+          ({ error: orderError } = await supabase.from('orders').insert(baseOrder));
+        }
+
         if (orderError) {
           console.error('Error creating order:', orderError);
-          setErrorMsg('Failed to save your order. Please contact support with your payment ID.');
+          setErrorMsg('Failed to save your order. Please try again or contact support.');
           setIsProcessing(false);
           return;
         }
 
-        const orderItems = cart.map((item) => ({
-          order_id: orderId,
-          product_id: item.id,
-          qty: item.qty,
-          price: item.price,
-          name: item.name,
-          image: item.image,
-        }));
+        const orderItems = cart
+          .filter((item) => typeof item.id === 'number' || /^\d+$/.test(String(item.id)))
+          .map((item) => ({
+            order_id: orderId,
+            product_id: Number(item.id),
+            qty: item.qty,
+            price: item.price,
+            name: item.name,
+            image: item.image,
+          }));
 
-        const { error: itemsError } = await supabase.from('order_items').insert(orderItems);
-        if (itemsError) {
-          console.error('Error saving order items:', itemsError);
-          setErrorMsg('Order created, but saving item details failed. Please contact support.');
-          setIsProcessing(false);
-          return;
+        if (orderItems.length > 0) {
+          const { error: itemsError } = await supabase.from('order_items').insert(orderItems);
+          if (itemsError) {
+            console.error('Error saving order items:', itemsError);
+            setErrorMsg('Order saved, but item details could not be recorded. Please contact support with Order ID ' + orderId + '.');
+            setIsProcessing(false);
+            return;
+          }
         }
       } catch (err) {
         console.error('Supabase error:', err);
@@ -127,20 +155,16 @@ const CheckoutPage = () => {
         return;
       }
     } else {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 600));
     }
 
     trackPurchase({ orderId, total: finalTotal, items: cart });
 
     addOrder({
-      ...dbOrder,
-      trackingNumber: dbOrder.trackingnumber,
+      ...extendedOrder,
+      trackingNumber: baseOrder.trackingnumber,
       items: cart,
       paymentId,
-      isGift,
-      giftMessage: isGift ? giftMessage : '',
-      couponCode: appliedCoupon?.code || null,
-      discountAmount,
     });
     clearCart();
     setStep(3);
@@ -154,6 +178,11 @@ const CheckoutPage = () => {
     setErrorMsg('');
     setIsProcessing(true);
 
+    if (paymentMethod === 'cod') {
+      await saveOrderToSupabase('COD', 'cod');
+      return;
+    }
+
     const res = await loadRazorpayScript();
 
     if (!res) {
@@ -166,7 +195,7 @@ const CheckoutPage = () => {
 
     if (!rzpKey || rzpKey === 'rzp_test_dummy_key' || rzpKey.includes('dummy')) {
       setErrorMsg(
-        'Payment gateway key is not configured yet. Please set a valid VITE_RAZORPAY_KEY in .env to process live payments.'
+        'Online payment key is not configured yet. Please select Cash on Delivery (COD) to place your order now.'
       );
       setIsProcessing(false);
       return;
@@ -174,13 +203,13 @@ const CheckoutPage = () => {
 
     const options = {
       key: rzpKey,
-      amount: Math.round(finalTotal * 100), // paise
+      amount: Math.round(finalTotal * 100),
       currency: 'INR',
-      name: 'PlantHub',
-      description: 'Premium Plant Purchase',
+      name: 'Greenera Foundation',
+      description: 'Plant Purchase',
       image: 'https://cdn-icons-png.flaticon.com/512/628/628283.png',
       handler: async function (response) {
-        await saveOrderToSupabase(response.razorpay_payment_id);
+        await saveOrderToSupabase(response.razorpay_payment_id, 'razorpay');
       },
       modal: {
         ondismiss: function () {
@@ -189,8 +218,8 @@ const CheckoutPage = () => {
       },
       prefill: {
         name: formData.name,
-        email: formData.email || 'customer@planthub.com',
-        contact: formData.phone || '9999999999',
+        email: formData.email,
+        contact: formData.phone,
       },
       notes: {
         address: formData.address,
@@ -211,7 +240,7 @@ const CheckoutPage = () => {
       paymentObject.open();
     } catch (err) {
       console.error(err);
-      setErrorMsg('Unable to open payment gateway. Please try again.');
+      setErrorMsg('Unable to open payment gateway. Please try again or choose COD.');
       setIsProcessing(false);
     }
   };
@@ -271,9 +300,9 @@ const CheckoutPage = () => {
               className="text-success mb-4 mx-auto"
               style={{ color: 'var(--primary-color)', margin: '0 auto 1rem' }}
             />
-            <h2 style={{ marginBottom: 'var(--space-4)' }}>Payment Successful!</h2>
+            <h2 style={{ marginBottom: 'var(--space-4)' }}>Order Placed Successfully!</h2>
             <p style={{ color: 'var(--text-secondary)' }}>
-              Thank you for shopping with PlantHub. Redirecting to your orders...
+              Thank you for shopping with Greenera Foundation. Redirecting to your orders...
             </p>
           </div>
         </div>
@@ -391,19 +420,73 @@ const CheckoutPage = () => {
                     marginBottom: 'var(--space-6)',
                   }}
                 >
-                  <ShieldCheck className="icon" /> Secure Checkout
+                  <ShieldCheck className="icon" /> Choose Payment Method
                 </h2>
-                <p
-                  style={{
-                    color: 'var(--text-secondary)',
-                    marginBottom: 'var(--space-6)',
-                    lineHeight: 1.6,
-                  }}
-                >
-                  You will be redirected to the secure <strong>Razorpay</strong> payment gateway to
-                  complete your purchase. All major Credit/Debit cards, UPI (GPay, PhonePe, Paytm),
-                  and Netbanking are supported.
-                </p>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: 'var(--space-6)' }}>
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px',
+                      padding: '14px',
+                      borderRadius: 'var(--radius-lg)',
+                      border: paymentMethod === 'cod' ? '2px solid var(--primary-600)' : '1px solid var(--border-light)',
+                      background: paymentMethod === 'cod' ? 'var(--primary-50)' : 'transparent',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="cod"
+                      checked={paymentMethod === 'cod'}
+                      onChange={() => {
+                        setPaymentMethod('cod');
+                        setErrorMsg('');
+                      }}
+                    />
+                    <Banknote size={22} style={{ color: 'var(--primary-700)' }} />
+                    <div>
+                      <div style={{ fontWeight: 700 }}>Cash on Delivery (COD)</div>
+                      <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                        Pay when your plants arrive safely at your doorstep
+                      </div>
+                    </div>
+                  </label>
+
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '12px',
+                      padding: '14px',
+                      borderRadius: 'var(--radius-lg)',
+                      border: paymentMethod === 'razorpay' ? '2px solid var(--primary-600)' : '1px solid var(--border-light)',
+                      background: paymentMethod === 'razorpay' ? 'var(--primary-50)' : 'transparent',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="razorpay"
+                      checked={paymentMethod === 'razorpay'}
+                      onChange={() => {
+                        setPaymentMethod('razorpay');
+                        setErrorMsg('');
+                      }}
+                    />
+                    <CreditCard size={22} style={{ color: 'var(--primary-700)' }} />
+                    <div>
+                      <div style={{ fontWeight: 700 }}>UPI / Cards / Netbanking (Razorpay)</div>
+                      <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                        Instant online payment via GPay, PhonePe, Paytm or cards
+                      </div>
+                    </div>
+                  </label>
+                </div>
+
                 <div style={{ display: 'flex', gap: 'var(--space-4)' }}>
                   <button
                     type="button"
@@ -421,7 +504,13 @@ const CheckoutPage = () => {
                     style={{ flex: 2 }}
                     disabled={isProcessing}
                   >
-                    {isProcessing ? 'Opening Razorpay...' : `Pay ${formatCurrency(finalTotal)}`}
+                    {isProcessing
+                      ? paymentMethod === 'cod'
+                        ? 'Placing Order...'
+                        : 'Opening Razorpay...'
+                      : paymentMethod === 'cod'
+                        ? `Place COD Order (${formatCurrency(finalTotal)})`
+                        : `Pay ${formatCurrency(finalTotal)}`}
                   </button>
                 </div>
               </div>

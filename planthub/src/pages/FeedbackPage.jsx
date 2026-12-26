@@ -1,30 +1,47 @@
 import { useState } from 'react';
 import { Star, MessageSquare, CheckCircle2 } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { useAuth } from '../context/AuthContext';
 
 const FeedbackPage = () => {
+  const { user } = useAuth();
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
   const [category, setCategory] = useState('Product Quality');
   const [message, setMessage] = useState('');
+  const [sending, setSending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (rating === 0) return;
+    setSending(true);
 
-    try {
-      const prev = JSON.parse(localStorage.getItem('planthub_feedback') || '[]');
-      const list = Array.isArray(prev) ? prev : [];
-      list.unshift({
-        id: `FB-${Date.now()}`,
-        rating,
-        category,
-        message: message.trim(),
-        createdAt: new Date().toISOString(),
-      });
-      localStorage.setItem('planthub_feedback', JSON.stringify(list));
-    } catch {}
+    const payload = {
+      user_id: user?.id || null,
+      rating,
+      category,
+      message: message.trim(),
+    };
 
+    let savedToDb = false;
+    if (supabase) {
+      try {
+        const { error } = await supabase.from('feedback').insert(payload);
+        if (!error) savedToDb = true;
+      } catch {}
+    }
+
+    if (!savedToDb) {
+      try {
+        const prev = JSON.parse(localStorage.getItem('planthub_feedback') || '[]');
+        const list = Array.isArray(prev) ? prev : [];
+        list.unshift({ ...payload, id: `FB-${Date.now()}`, created_at: new Date().toISOString() });
+        localStorage.setItem('planthub_feedback', JSON.stringify(list));
+      } catch {}
+    }
+
+    setSending(false);
     setSubmitted(true);
   };
 
@@ -110,9 +127,9 @@ const FeedbackPage = () => {
             <button
               type="submit"
               className="btn btn-primary btn-block mt-6"
-              disabled={rating === 0}
+              disabled={rating === 0 || sending}
             >
-              <MessageSquare size={18} /> Submit Feedback
+              <MessageSquare size={18} /> {sending ? 'Submitting...' : 'Submit Feedback'}
             </button>
           </form>
         )}
