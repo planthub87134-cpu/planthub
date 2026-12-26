@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../hooks/useCart';
+import { useWishlist } from '../../hooks/useWishlist';
 import { getInitials } from '../../utils/formatters';
-import { Home, ShoppingBag, BookOpen, MessageSquare, HelpCircle, Shield, Menu, X, Sun, Moon, ShoppingCart, LogOut, User, Activity, PackageOpen, Gift, MapPin, Box } from 'lucide-react';
+import { Home, ShoppingBag, BookOpen, MessageSquare, HelpCircle, Shield, Menu, X, Sun, Moon, ShoppingCart, LogOut, Heart, Activity, PackageOpen, Gift, MapPin, Box } from 'lucide-react';
 
 export default function Sidebar() {
   const { user, isAdmin, signOut } = useAuth();
   const { cartCount } = useCart();
+  const { wishlistCount } = useWishlist();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const location = useLocation();
@@ -112,6 +114,12 @@ export default function Sidebar() {
 
         <div className="sidebar-footer">
           <div className="sidebar-actions">
+            <Link to="/wishlist" className="sidebar-action-btn" onClick={() => setMobileOpen(false)}>
+              <Heart size={20} />
+              <span>Wishlist</span>
+              {wishlistCount > 0 && <span className="sidebar-cart-badge">{wishlistCount}</span>}
+            </Link>
+
             <Link to="/cart" className="sidebar-action-btn" onClick={() => setMobileOpen(false)}>
               <ShoppingCart size={20} />
               <span>Cart</span>

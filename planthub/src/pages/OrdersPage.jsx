@@ -130,16 +130,12 @@ const OrdersPage = () => {
                       {formatCurrency(order.total)}
                     </p>
                   </div>
-                  <button
+                  <Link
+                    to={`/track-order?id=${encodeURIComponent(order.id)}`}
                     className="btn btn-primary hover-scale"
-                    onClick={() =>
-                      alert(
-                        `Tracking information for ${order.id}:\nStatus: ${formatStatus(order.status)}\nCarrier: PlantHub Logistics\nExpected Delivery: 2-3 business days`
-                      )
-                    }
                   >
                     Track Order
-                  </button>
+                  </Link>
                 </div>
               </div>
             );

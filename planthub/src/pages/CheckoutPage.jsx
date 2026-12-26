@@ -29,7 +29,16 @@ const loadRazorpayScript = () => {
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
-  const { cart, cartTotal, isGift, giftMessage, addOrder, clearCart } = useCart();
+  const {
+    cart,
+    cartTotal,
+    isGift,
+    giftMessage,
+    appliedCoupon,
+    discountAmount,
+    addOrder,
+    clearCart,
+  } = useCart();
   const [step, setStep] = useState(1);
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -46,7 +55,7 @@ const CheckoutPage = () => {
 
   const shipping = cartTotal > 999 ? 0 : 99;
   const giftWrapFee = isGift ? 99 : 0;
-  const finalTotal = cartTotal + shipping + giftWrapFee;
+  const finalTotal = Math.max(0, cartTotal - discountAmount + shipping + giftWrapFee);
 
   useEffect(() => {
     if (cart.length > 0 && !trackedRef.current) {
@@ -130,6 +139,8 @@ const CheckoutPage = () => {
       paymentId,
       isGift,
       giftMessage: isGift ? giftMessage : '',
+      couponCode: appliedCoupon?.code || null,
+      discountAmount,
     });
     clearCart();
     setStep(3);
@@ -462,6 +473,12 @@ const CheckoutPage = () => {
                 <span style={{ color: 'var(--text-secondary)' }}>Subtotal</span>
                 <span>{formatCurrency(cartTotal)}</span>
               </div>
+              {discountAmount > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--space-2)', color: 'var(--success-600)', fontWeight: 600 }}>
+                  <span>Discount ({appliedCoupon?.code})</span>
+                  <span>-{formatCurrency(discountAmount)}</span>
+                </div>
+              )}
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--space-2)' }}>
                 <span style={{ color: 'var(--text-secondary)' }}>Shipping</span>
                 <span>{shipping === 0 ? 'Free' : formatCurrency(shipping)}</span>

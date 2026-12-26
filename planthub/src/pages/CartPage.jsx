@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { Trash2, ArrowRight, Gift } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Trash2, ArrowRight, Gift, Tag, X } from 'lucide-react';
 import { Link } from 'react-router';
 import { useCart } from '../hooks/useCart';
 import { formatCurrency } from '../utils/formatters';
@@ -15,17 +15,31 @@ const CartPage = () => {
     setIsGift,
     giftMessage,
     setGiftMessage,
+    appliedCoupon,
+    discountAmount,
+    applyCoupon,
+    removeCoupon,
   } = useCart();
+
+  const [couponInput, setCouponInput] = useState('');
+  const [couponFeedback, setCouponFeedback] = useState(null);
 
   const shipping = subtotal > 999 ? 0 : 99;
   const giftWrapFee = isGift ? 99 : 0;
-  const total = subtotal + shipping + giftWrapFee;
+  const total = Math.max(0, subtotal - discountAmount + shipping + giftWrapFee);
 
   useEffect(() => {
     if (cartItems.length > 0) {
       trackViewCart(cartItems, subtotal);
     }
   }, [cartItems.length, subtotal]);
+
+  const handleApplyCoupon = (codeOverride) => {
+    const code = typeof codeOverride === 'string' ? codeOverride : couponInput;
+    const res = applyCoupon(code);
+    setCouponFeedback(res);
+    if (res.ok) setCouponInput('');
+  };
 
   return (
     <div className="cart-page container">
@@ -77,6 +91,116 @@ const CartPage = () => {
           <div className="cart-summary card card-glass">
             <h3>Order Summary</h3>
 
+            {/* Coupon / Promo Code */}
+            <div
+              style={{
+                background: 'var(--bg-secondary)',
+                padding: '12px',
+                borderRadius: '10px',
+                marginBottom: '16px',
+                border: '1px solid var(--border-light)',
+              }}
+            >
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  marginBottom: '8px',
+                }}
+              >
+                <Tag size={15} /> Have a Promo Code?
+              </label>
+
+              {appliedCoupon ? (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    background: 'var(--success-50)',
+                    color: 'var(--success-700)',
+                    border: '1px solid var(--success-200)',
+                    padding: '8px 12px',
+                    borderRadius: '8px',
+                    fontSize: '0.85rem',
+                    fontWeight: 700,
+                  }}
+                >
+                  <span>
+                    {appliedCoupon.code} applied (-{formatCurrency(discountAmount)})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      removeCoupon();
+                      setCouponFeedback(null);
+                    }}
+                    aria-label="Remove coupon"
+                    style={{ color: 'inherit', display: 'flex' }}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <input
+                      type="text"
+                      className="input"
+                      placeholder="WINTER30 / WELCOME15"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value)}
+                      style={{ flex: 1, padding: '8px 12px', fontSize: '0.85rem' }}
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => handleApplyCoupon()}
+                    >
+                      Apply
+                    </button>
+                  </div>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' }}>
+                    {['WINTER30', 'WELCOME15', 'GREEN10'].map((code) => (
+                      <button
+                        key={code}
+                        type="button"
+                        onClick={() => handleApplyCoupon(code)}
+                        style={{
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          padding: '3px 8px',
+                          borderRadius: '999px',
+                          background: 'var(--primary-50)',
+                          color: 'var(--primary-700)',
+                          border: '1px solid var(--primary-200)',
+                        }}
+                      >
+                        {code}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {couponFeedback && !appliedCoupon && (
+                <p
+                  style={{
+                    marginTop: '6px',
+                    fontSize: '0.78rem',
+                    fontWeight: 600,
+                    color: couponFeedback.ok ? 'var(--success-600)' : 'var(--danger-600)',
+                  }}
+                >
+                  {couponFeedback.message}
+                </p>
+              )}
+            </div>
+
             {/* Gift Wrap Option */}
             <div
               style={{
@@ -123,6 +247,12 @@ const CartPage = () => {
               <span>Subtotal</span>
               <span>{formatCurrency(subtotal)}</span>
             </div>
+            {discountAmount > 0 && (
+              <div className="summary-row" style={{ color: 'var(--success-600)', fontWeight: 600 }}>
+                <span>Discount ({appliedCoupon?.code})</span>
+                <span>-{formatCurrency(discountAmount)}</span>
+              </div>
+            )}
             <div className="summary-row">
               <span>Shipping</span>
               <span>{shipping === 0 ? 'Free' : formatCurrency(shipping)}</span>

@@ -4,6 +4,7 @@ import { useWishlist } from '../hooks/useWishlist';
 import { useCart } from '../hooks/useCart';
 import { ShoppingCart, Trash2, HeartCrack } from 'lucide-react';
 import { formatCurrency } from '../utils/formatters';
+import '../styles/shop.css';
 
 export default function WishlistPage() {
   const { wishlist, removeFromWishlist, clearWishlist } = useWishlist();
@@ -38,7 +39,7 @@ export default function WishlistPage() {
         </button>
       </div>
 
-      <div className="products-grid">
+      <div className="product-grid">
         {wishlist.map(item => (
           <div key={item.id} className="product-card card card-hover">
             <Link to={`/product/${item.id}`} className="product-image-link">

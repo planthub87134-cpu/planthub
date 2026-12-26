@@ -1,8 +1,28 @@
-import React from 'react';
-import { Gift, Briefcase, Sparkles, MessageSquare, Package, Star, ArrowRight } from 'lucide-react';
+import React, { useState } from 'react';
+import { Gift, Briefcase, Sparkles, MessageSquare, Package, Star, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router';
 
 export default function GiftingPage() {
+  const [quoteSent, setQuoteSent] = useState(false);
+  const [quoteForm, setQuoteForm] = useState({
+    name: '',
+    company: '',
+    email: '',
+    phone: '',
+    details: '',
+  });
+
+  const handleQuoteSubmit = (e) => {
+    e.preventDefault();
+    try {
+      const prev = JSON.parse(localStorage.getItem('planthub_gift_quotes') || '[]');
+      const list = Array.isArray(prev) ? prev : [];
+      list.unshift({ ...quoteForm, id: `Q-${Date.now()}`, createdAt: new Date().toISOString() });
+      localStorage.setItem('planthub_gift_quotes', JSON.stringify(list));
+    } catch {}
+    setQuoteSent(true);
+    setQuoteForm({ name: '', company: '', email: '', phone: '', details: '' });
+  };
   return (
     <div className="page-enter">
       {/* Hero Section */}
@@ -99,41 +119,52 @@ export default function GiftingPage() {
             <p style={{ color: 'var(--text-secondary)' }}>Planning a corporate event or need more than 20 plants? Fill this out and we'll get back to you with special pricing.</p>
           </div>
           
-          <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); alert("Quote request sent successfully! We will contact you shortly."); }}>
-            <div className="grid grid-2 gap-4">
-              <div className="form-field">
-                <label className="form-label">Full Name</label>
-                <input type="text" className="input" placeholder="Your name" required />
-              </div>
-              <div className="form-field">
-                <label className="form-label">Company (Optional)</label>
-                <input type="text" className="input" placeholder="Company name" />
-              </div>
+          {quoteSent ? (
+            <div className="auth-alert auth-alert-success" style={{ flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: 'var(--space-6)' }}>
+              <CheckCircle2 size={36} style={{ marginBottom: '8px' }} />
+              <h3 style={{ marginBottom: '6px' }}>Quote request received!</h3>
+              <p style={{ marginBottom: '12px' }}>Our team will reach out shortly with custom bulk pricing.</p>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setQuoteSent(false)}>
+                Submit Another Inquiry
+              </button>
             </div>
-            
-            <div className="grid grid-2 gap-4">
-              <div className="form-field">
-                <label className="form-label">Email Address</label>
-                <input type="email" className="input" placeholder="john@example.com" required />
+          ) : (
+            <form className="flex flex-col gap-4" onSubmit={handleQuoteSubmit}>
+              <div className="grid grid-2 gap-4">
+                <div className="form-field">
+                  <label className="form-label">Full Name</label>
+                  <input type="text" className="input" placeholder="Your name" value={quoteForm.name} onChange={(e) => setQuoteForm((p) => ({ ...p, name: e.target.value }))} required />
+                </div>
+                <div className="form-field">
+                  <label className="form-label">Company (Optional)</label>
+                  <input type="text" className="input" placeholder="Company name" value={quoteForm.company} onChange={(e) => setQuoteForm((p) => ({ ...p, company: e.target.value }))} />
+                </div>
               </div>
-              <div className="form-field">
-                <label className="form-label">Phone Number</label>
-                <input type="tel" className="input" placeholder="+91 xxxxx xxxxx" required />
+              
+              <div className="grid grid-2 gap-4">
+                <div className="form-field">
+                  <label className="form-label">Email Address</label>
+                  <input type="email" className="input" placeholder="john@example.com" value={quoteForm.email} onChange={(e) => setQuoteForm((p) => ({ ...p, email: e.target.value }))} required />
+                </div>
+                <div className="form-field">
+                  <label className="form-label">Phone Number</label>
+                  <input type="tel" className="input" placeholder="+91 xxxxx xxxxx" value={quoteForm.phone} onChange={(e) => setQuoteForm((p) => ({ ...p, phone: e.target.value }))} required />
+                </div>
               </div>
-            </div>
-            
-            <div className="form-field">
-              <label className="form-label">Event Type & Requirements</label>
-              <textarea className="input textarea" placeholder="Tell us about the occasion, estimated quantity, and if you need logo printing..." required></textarea>
-            </div>
-            
-            <button type="submit" className="btn btn-primary btn-block btn-lg" style={{ marginTop: 'var(--space-2)' }}>
-              Submit Request
-            </button>
-            <p style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 'var(--space-4)' }}>
-              Or chat with us directly via the WhatsApp button!
-            </p>
-          </form>
+              
+              <div className="form-field">
+                <label className="form-label">Event Type & Requirements</label>
+                <textarea className="input textarea" placeholder="Tell us about the occasion, estimated quantity, and if you need logo printing..." value={quoteForm.details} onChange={(e) => setQuoteForm((p) => ({ ...p, details: e.target.value }))} required></textarea>
+              </div>
+              
+              <button type="submit" className="btn btn-primary btn-block btn-lg" style={{ marginTop: 'var(--space-2)' }}>
+                Submit Request
+              </button>
+              <p style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 'var(--space-4)' }}>
+                Or chat with us directly via the WhatsApp button!
+              </p>
+            </form>
+          )}
         </div>
 
       </div>
